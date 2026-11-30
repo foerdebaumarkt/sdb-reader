@@ -84,7 +84,7 @@ dev = [
   "jsonschema==4.26.0",
   # The uv that CI installs: setup-uv reads it from uv.lock (version-file),
   # so Dependabot moves it like any other locked package.
-  "uv==0.13.9",
+  "uv==0.13.10",
   # The documentation site (make docs): Sphinx reads the Markdown pages
   # through MyST, Furo is the theme. Development tools only; nothing of them
   # is installed with the package. Sphinx 9.1, because 9.2 needs Python 3.13
@@ -97,7 +97,7 @@ dev = [
   "twine==7.0.0",
   # Property tests: random and degenerate text through the reading, each
   # reading held to a time limit (tests/test_reading_time.py).
-  "hypothesis==6.170.17",
+  "hypothesis==6.170.22",
 ]
 
 [tool.setuptools]
