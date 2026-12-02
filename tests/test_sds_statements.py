@@ -567,6 +567,22 @@ class TestNormalizeStatements:
         )
 
     @pytest.mark.spec("SDB-17")
+    def test_the_filling_of_a_hole_stays_before_the_colon(self) -> None:
+        """ "H373 (Blut):" as with_section_16 gives it (#74), not
+        "H373: (Blut):"."""
+        assert normalize_statements(
+            "H315 Verursacht Hautreizungen. H373 (Blut): Kann das Blut schädigen.",
+            ("H", "EUH"),
+        ) == ("H315: Verursacht Hautreizungen.\nH373 (Blut): Kann das Blut schädigen.")
+        # A parenthesis that fills no hole: the colon comes behind the code.
+        assert (
+            normalize_statements(
+                "H302 (oral): Gesundheitsschädlich bei Verschlucken.", ("H", "EUH")
+            )
+            == "H302: (oral): Gesundheitsschädlich bei Verschlucken."
+        )
+
+    @pytest.mark.spec("SDB-17")
     def test_a_code_behind_other_text_stays(self) -> None:
         """Only a statement's line gives up the codes at its end, and only
         codes of the kinds the text holds."""

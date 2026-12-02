@@ -3907,6 +3907,83 @@ class TestCodesPrintedApartFromTheirWordings:
             "Entsorgung zuführen."
         )
 
+    def test_a_column_whose_paragraph_begins_on_its_last_code_s_line(self) -> None:
+        """The paragraph was read as P501's wording, the others bare (#74)."""
+        _, precautionary, _ = _statement_texts(
+            "Sicherheitshinweise\nP101\nP102\nP264\n"
+            "P501 Ist ärztlicher Rat erforderlich, Verpackung oder "
+            "Kennzeichnungsetikett bereithalten. Darf nicht in die Hände von "
+            "Kindern gelangen. Nach Gebrauch Hände gründlich waschen. "
+            "Inhalt/Behälter einer Entsorgung zuführen."
+        )
+
+        assert precautionary == (
+            "P101 Ist ärztlicher Rat erforderlich, Verpackung oder "
+            "Kennzeichnungsetikett bereithalten.\n"
+            "P102 Darf nicht in die Hände von Kindern gelangen.\n"
+            "P264 Nach Gebrauch Hände gründlich waschen.\n"
+            "P501 Inhalt/Behälter einer Entsorgung zuführen."
+        )
+
+    def test_sentences_a_dash_sets_apart(self) -> None:
+        """ "– " between the sentences, with or without a full stop before it."""
+        _, precautionary, _ = _statement_texts(
+            "Sicherheitshinweise\nP102\nP331\nP302 + P352\n"
+            "P501 – Darf nicht in die Hände von Kindern gelangen. – Kein "
+            "Erbrechen herbeiführen – Bei Berührung mit der Haut: Mit viel "
+            "Wasser waschen. – Inhalt/Behälter einer Entsorgung zuführen."
+        )
+
+        assert precautionary == (
+            "P102 Darf nicht in die Hände von Kindern gelangen.\n"
+            "P331 Kein Erbrechen herbeiführen\n"
+            "P302+P352 Bei Berührung mit der Haut: Mit viel Wasser waschen.\n"
+            "P501 Inhalt/Behälter einer Entsorgung zuführen."
+        )
+
+    def test_the_first_code_alone_its_sentence_on_the_next_code_s_line(self) -> None:
+        _, precautionary, _ = _statement_texts(
+            "Sicherheitshinweise\nP101\n"
+            "P102 Ist ärztlicher Rat erforderlich, Verpackung oder "
+            "Kennzeichnungsetikett bereithalten. Darf nicht in die Hände von "
+            "Kindern gelangen.\n"
+            "P264 Nach Gebrauch Hände gründlich waschen."
+        )
+
+        assert precautionary == (
+            "P101 Ist ärztlicher Rat erforderlich, Verpackung oder "
+            "Kennzeichnungsetikett bereithalten.\n"
+            "P102 Darf nicht in die Hände von Kindern gelangen.\n"
+            "P264 Nach Gebrauch Hände gründlich waschen."
+        )
+
+    @pytest.mark.parametrize("apart", ["\n", " "])
+    def test_a_sentence_in_an_earlier_wording(self, apart: str) -> None:
+        """P210 as worded before 2016: "Von Hitze/Funken/…" (#74)."""
+        _, precautionary, _ = _statement_texts(
+            f"Sicherheitshinweise\nP102\nP210{apart}"
+            "Darf nicht in die Hände von Kindern gelangen. Von Hitze/Funken/"
+            "offener Flamme/heißen Oberflächen fernhalten. Nicht rauchen."
+        )
+
+        assert precautionary == (
+            "P102 Darf nicht in die Hände von Kindern gelangen.\n"
+            "P210 Von Hitze/Funken/offener Flamme/heißen Oberflächen fernhalten. "
+            "Nicht rauchen."
+        )
+
+    def test_an_earlier_opening_that_is_another_code_s_does_not_count(self) -> None:
+        """ "BEI KONTAKT MIT" begins P302+P352 as it was worded and P305 as
+        it is: the eyes' sentence is not the skin's."""
+        _, precautionary, _ = _statement_texts(
+            "Sicherheitshinweise\nP302+P352\nP501\n"
+            "BEI KONTAKT MIT DEN AUGEN: Einige Minuten lang behutsam mit Wasser "
+            "spülen. Inhalt/Behälter einer Entsorgung zuführen."
+        )
+
+        assert precautionary is not None
+        assert "P302+P352 BEI KONTAKT MIT DEN AUGEN" not in precautionary
+
     def test_a_list_of_codes_under_the_wordings(self) -> None:
         """The wordings stand under the label's own headings."""
         _, precautionary, _ = _statement_texts(

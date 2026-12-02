@@ -29,6 +29,7 @@ from .statements import (
     OLD_REQUEST_SENTENCE,
     STATEMENT_LINE,
     base_code,
+    begins_wording,
     canonical_text,
     codes_alone,
     codes_from_wording,
@@ -3949,6 +3950,8 @@ _ONLY_CODES = re.compile(
 _BIOCIDES = re.compile(r"^Enthält\s+Biozidprodukte?\b", re.IGNORECASE)
 # How many words make a sentence in its own right (SDB-52, SDB-56).
 _SENTENCE_WORDS = 4
+# A sentence that ends inside a text, with more behind it.
+_SENTENCE_STOP_INSIDE = re.compile(r"[.!?]\s+\S")
 
 
 def _whole_sentences(lines: Sequence[str]) -> list[str]:
@@ -4185,15 +4188,18 @@ def _with_wordings_apart(statements: list[str], passages: Sequence[str]) -> list
         # The paragraph under a column of codes was read as the wording of
         # the last one: it is the column's where it begins with the first's.
         last = statements[end] if end < len(statements) else ""
-        first = wording_bounds(codes[0])
         last_codes = _LEADING_STATEMENT_CODES.match(last)
+        behind = last[last_codes.end() :].lstrip(" :-–") if last_codes else ""
         if (
-            first
-            and last_codes
+            last_codes
             and last_codes.group(1) not in codes
-            and first.opening.match(last[last_codes.end() :].lstrip(" :-–"))
+            and begins_wording(codes[0], behind)
         ):
-            apart = wordings_apart([*codes, last_codes.group(1)], passages)
+            # The paragraph stands under the column, or begins on the line of
+            # its last code: "P501 Ist ärztlicher Rat erforderlich, … Inhalt/
+            # Behälter … zuführen." under "P101" / "P102" / "P264".
+            column = [*codes, last_codes.group(1)]
+            apart = wordings_apart(column, passages) or wordings_apart(column, [behind])
             if apart is not None:
                 result.extend(apart)
                 index = end + 1
@@ -4207,7 +4213,7 @@ def _with_wordings_apart(statements: list[str], passages: Sequence[str]) -> list
     return result
 
 
-def _has_a_sentence_of_its_own(statement: str) -> bool:
+def _has_a_sentence_of_its_own(statement: str, *, unended: bool = False) -> bool:
     """Whether *statement* is a code with a sentence, not with what a table left.
 
     The sentence begins as the regulation words the code, or it is one in its
@@ -4216,6 +4222,11 @@ def _has_a_sentence_of_its_own(statement: str) -> bool:
     wording, "H319 Berechnungsverfahren." a cell of 2.1's table. Text behind a
     list of codes is theirs only where it holds one of their wordings (SDB-30):
     "P102, P501: Andere Gefahren, die zu keiner Einstufung führen." is not.
+
+    With *unended*, as section 16 lists its sentences (SDB-222), a sentence in
+    its own right needs no end where none ends inside it and it begins with
+    the first word of the regulation's wording: "H373: Kann das Blut
+    schädigen bei längerer oder wiederholter Exposition".
     """
     codes = _LEADING_STATEMENT_CODES.match(statement)
     if codes is None or _ONLY_CODES.match(statement) or codes_alone(statement):
@@ -4224,9 +4235,16 @@ def _has_a_sentence_of_its_own(statement: str) -> bool:
     bounds = wording_bounds(_listed(codes.group(1))[-1])
     if bounds is None or bounds.opening.match(wording):
         return bool(wording)
+    if len(wording.split()) < _SENTENCE_WORDS:
+        return False
+    if _SENTENCE_END.search(wording) is not None:
+        return True
+    first = first_word_of(base_code(_listed(codes.group(1))[-1]))
     return (
-        len(wording.split()) >= _SENTENCE_WORDS
-        and _SENTENCE_END.search(wording) is not None
+        unended
+        and first is not None
+        and _SENTENCE_STOP_INSIDE.search(wording) is None
+        and wording.split()[0].casefold() == first
     )
 
 
@@ -4382,7 +4400,10 @@ def _section_16_wordings(
 
     Section 16 is read as the label's texts are (SDB-27, SDB-51); the first
     statement under exactly the code, a combination under exactly the
-    combination, counts if it is a sentence of its own (SDB-52). Reading
+    combination, counts if it is a sentence of its own (SDB-52), here also
+    without a sentence's end: section 16 lists its sentences line by line,
+    often without the full stop ("H373: Kann das Blut schädigen bei längerer
+    oder wiederholter Exposition"). Reading
     section 16 drops the letters of an effect behind H360 and H361 (SDB-53),
     so for "H361d" only a statement whose sentence is the regulation's for
     H361d counts, not that of H361f.
@@ -4411,7 +4432,9 @@ def _section_16_wordings(
                 continue
             code = statement_code(statement)
             wording = statement.group(4).strip()
-            if not wording or not _has_a_sentence_of_its_own(f"{code} {wording}"):
+            if not wording or not _has_a_sentence_of_its_own(
+                f"{code} {wording}", unended=True
+            ):
                 continue
             for target in wanted - printed.keys():
                 if target == code or (
@@ -4457,8 +4480,8 @@ def _without_worded_rows(statements: list[str]) -> list[str]:
     Once the codes the label does not carry are gone, what is left of a row
     from 2.1's table ("H302" / "H314" / "H318" … over the label) may hold only
     codes that have their sentence, "H302" in "H302+H332 - Gesundheitsschädlich
-    …", down to a single one. A code with text behind it has its own as
-    section 16 is looked up (SDB-222): "H373" goes beside "H373 (Blut)".
+    …", down to a single one. A code with any text behind it has its own,
+    a parenthesis too: "H373" goes beside "H373 (Blut)".
     """
     worded = _codes_with_a_sentence(statements) | worded_codes("\n".join(statements))
     return [

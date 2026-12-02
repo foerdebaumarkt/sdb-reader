@@ -21,7 +21,9 @@ Up to 0.15.0 the rise of a stage version and a changed reading stand under
 ### Read again
 
 - **`PARSER_VERSION` is 27** (0.17.0: 26): text behind a list of codes
-  that holds none of their wordings is no longer their sentence. Readings
+  that holds none of their wordings is no longer their sentence; "H373
+  (Blut)" gets its sentence from section 16; a column of codes whose
+  sentences start on the last code's line gets them. Readings
   kept from before should be made again from the stored texts;
   `EXTRACTION_VERSION` stays 2.
 
@@ -34,6 +36,19 @@ Up to 0.15.0 the rise of a stage version and a changed reading stand under
   and `with_section_16` kept the line. The codes now count as codes without
   a sentence; `with_section_16` gives them their sentences from section 16
   and drops the text, as `render_statements` already did (#69).
+
+- **"H373 (Blut)" gets its sentence from section 16.** A parenthesis
+  that only fills a hole of the code's wording is no sentence: section 16
+  is looked up for the code, and `with_section_16` gives "H373 (Blut): Kann
+  …". There a line of four words or more counts without a full stop, as
+  section 16 often lists its sentences. `normalize_statements` keeps the
+  parenthesis before the colon (#74).
+
+- **A column of codes whose sentences start on the last code's line gets
+  them.** "P101" / "P102" / "P264" / "P501 Ist ärztlicher Rat … zuführen."
+  now reads as one statement per code, also where a dash separates the
+  sentences or one is printed in an earlier wording of the regulation
+  (P210 before 2016) (#74).
 
 - **A bare code at the end of a statement's line stands on its own.**
   "H315 Verursacht Hautreizungen. H319" stayed one line in
