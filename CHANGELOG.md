@@ -18,6 +18,18 @@ Up to 0.15.0 the rise of a stage version and a changed reading stand under
 
 ## Unreleased
 
+## 0.18.0 – 2026-12-02
+
+This release gives more codes the sentence the sheet prints for them. A
+code the label names without its sentence now also gets the one section 16
+writes out where the label prints only a parenthesis behind it ("H373
+(Blut)"), lists it with text that is not its sentence, or puts it at the
+end of another statement's line, and on a small package's label too. A
+column of codes whose sentences start on the last code's line is split
+into one statement per code. It matters to a caller that shows the
+sentences as printed. Readings kept from 0.17 should be made again; the
+stored texts stay valid.
+
 ### Read again
 
 - **`PARSER_VERSION` is 27** (0.17.0: 26): text behind a list of codes
