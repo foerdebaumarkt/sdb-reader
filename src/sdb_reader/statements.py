@@ -1824,9 +1824,13 @@ def worded_codes(text: str) -> set[str]:
 
 
 # A code and a parenthesis in front of a colon: "H373 (Blut): Kann …".
-_PARENTHESIS_AHEAD = re.compile(r"([^()\n:]*?\([^()\n]*\))\s*:")
-# A code with nothing behind it but a parenthesis: "H373 (Blut)".
-_PARENTHESIS_ONLY = re.compile(rf"^\s*({_ROW_ITEM})\s*(\([^()\n]*\))\s*[.,;:]?\s*$")
+# Also at the end of its line: "H373 (Blut)" stays as it is.
+_PARENTHESIS_AHEAD = re.compile(r"([^()\n:]*?\([^()\n]*\))[^\S\n]*(?::|\n|$)")
+# A code with nothing behind it but a parenthesis: "H373 (Blut)", also as
+# normalize_statements gave it before 0.18 ("H373: (Blut)").
+_PARENTHESIS_ONLY = re.compile(
+    rf"^\s*({_ROW_ITEM})\s*[:\-–]?\s*(\([^()\n]*\))\s*[.,;:]?\s*$"
+)
 
 
 def _hole_filled(line: str) -> tuple[str, str] | None:
