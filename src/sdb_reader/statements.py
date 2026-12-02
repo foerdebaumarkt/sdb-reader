@@ -220,7 +220,14 @@ def normalize_statements(text: str, prefixes: Sequence[str]) -> str:
         pieces.append(normalized[last_index:])
         normalized = "".join(pieces)
 
-    lines = [line.strip() for line in normalized.splitlines()]
+    # A code or a row of codes at the end of a statement's line, behind the
+    # end of its sentence, starts a line of its own: "H315: Verursacht
+    # Hautreizungen. H319" (SDB-17).
+    lines = [
+        piece
+        for line in normalized.splitlines()
+        for piece in _trailing_row_apart(line.strip(), uppercase_prefixes)
+    ]
     compact = [line for line in lines if line]
     if not compact:
         return normalized
@@ -1686,6 +1693,39 @@ def _codes_alone(line: str) -> list[str] | None:
     return [re.sub(r"\s*\+\s*", "+", code) for code in re.findall(_ROW_ITEM, line)]
 
 
+# A row of codes at the end of a statement's line, behind the end of its
+# sentence: "H315: Verursacht Hautreizungen. H319" (SDB-17, SDB-222).
+_TRAILING_ROW = re.compile(
+    rf"(?<=[.!?])[^\S\n]+({_ROW_ITEM}(?:(?:\s*(?:[,;/–-]|\bund\b)\s*|\s+){_ROW_ITEM})*"
+    r"\s*[.,;:]?)\s*$"
+)
+
+
+def _trailing_row_apart(
+    line: str, prefixes: Collection[str] = ("H", "EUH", "P")
+) -> list[str]:
+    """*line*, and the row of codes at its end apart from it (SDB-17).
+
+    Only where *line* is a statement whose sentence ends before the row, and
+    the row's codes are all of a kind in *prefixes*; otherwise *line* alone.
+
+    >>> _trailing_row_apart("H315: Verursacht Hautreizungen. H319")
+    ['H315: Verursacht Hautreizungen.', 'H319']
+    >>> _trailing_row_apart("Siehe Abschnitt 8. H319")
+    ['Siehe Abschnitt 8. H319']
+    """
+    statement = STATEMENT_LINE.match(line)
+    if statement is None or _codes_alone(line) is not None:
+        return [line]
+    trailing = _TRAILING_ROW.search(line, statement.start(4))
+    if trailing is None or any(
+        re.sub(r"\d.*", "", code) not in prefixes
+        for code in re.findall(_ROW_ITEM, trailing.group(1))
+    ):
+        return [line]
+    return [line[: trailing.start()], trailing.group(1)]
+
+
 def worded_codes(text: str) -> set[str]:
     """The codes *text* gives a text of their own, and every part of a
     combination that has one; codes joined in front of one wording ("H335-H336
@@ -1712,26 +1752,35 @@ def codes_without_wording(text: str | None) -> list[str]:
     r"""The codes *text* names without a sentence and nowhere with one (SDB-222).
 
     A combination counts as one code; a code that stands with a sentence in a
-    combination has one.
+    combination has one. A row at the end of a statement's line, behind the end
+    of its sentence, stands without one too.
 
     >>> codes_without_wording("H302\nH302+H332: Gesundheitsschädlich …\nP102, P501")
     ['P102', 'P501']
+    >>> codes_without_wording("H315: Verursacht Hautreizungen. H319")
+    ['H319']
     """
     if not text:
         return []
     worded = worded_codes(text)
-    alone = [code for line in text.split("\n") for code in (_codes_alone(line) or [])]
+    alone = [
+        code
+        for line in text.split("\n")
+        for piece in _trailing_row_apart(line)
+        for code in (_codes_alone(piece) or [])
+    ]
     return [code for code in dict.fromkeys(alone) if code not in worded]
 
 
 def with_section_16(text: str | None, wordings: Mapping[str, str]) -> str | None:
     r"""*text* with the sentences section 16 prints for its codes without one (SDB-222).
 
-    Each code that stands without a sentence, alone or in a row, gets a line
-    of its own: with its sentence from *wordings* (``section_16_wordings`` of
-    the label) where there is one, else alone; a code of the row that has its
-    text elsewhere in *text* is left out. A row none of whose codes has a
-    sentence in *wordings* stays as it is, and so does every other line.
+    Each code that stands without a sentence, alone, in a row, or in a row at
+    the end of a statement's line, gets a line of its own: with its sentence
+    from *wordings* (``section_16_wordings`` of the label) where there is one,
+    else alone; a code of the row that has its text elsewhere in *text* is
+    left out. A row none of whose codes has a sentence in *wordings* stays as
+    it is, and so does every other line.
 
     >>> print(with_section_16(
     ...     "P102, P501\nP280: Schutzhandschuhe tragen.",
@@ -1746,12 +1795,14 @@ def with_section_16(text: str | None, wordings: Mapping[str, str]) -> str | None
     worded = worded_codes(text)
     lines: list[str] = []
     for line in text.split("\n"):
-        codes = _codes_alone(line)
+        *before, row = _trailing_row_apart(line)
+        codes = _codes_alone(row)
         if codes is None or not any(
             code in wordings and code not in worded for code in codes
         ):
             lines.append(line)
             continue
+        lines.extend(before)
         indent = line[: len(line) - len(line.lstrip())]
         lines.extend(
             f"{indent}{code}: {wordings[code]}"
