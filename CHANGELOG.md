@@ -43,7 +43,9 @@ Up to 0.15.0 the rise of a stage version and a changed reading stand under
   is looked up for the code, and `with_section_16` gives "H373 (Blut): Kann
   …". There a line of four words or more counts without a full stop, as
   section 16 often lists its sentences. `normalize_statements` keeps the
-  parenthesis before the colon (#74).
+  parenthesis before the colon (#74), and at the end of its line it adds
+  none, so "H373 (Blut)" survives `normalize_statements` before
+  `with_section_16`; "H373: (Blut)" counts the same way.
 
 - **A small package's label takes sentences from section 16 too.** A
   code that neither it nor the label of the same sheet prints with a

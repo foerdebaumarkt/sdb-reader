@@ -456,3 +456,17 @@ def test_a_small_package_s_label_takes_sentences_from_section_16_too() -> None:
     assert stored.hazard_statements.further_labels[0].label.section_16_wordings == (
         small.section_16_wordings
     )
+
+
+@pytest.mark.spec("SDB-222", "SDB-17")
+def test_a_filled_hole_survives_normalising_first() -> None:
+    """The importer normalises each line before with_section_16."""
+    wordings = {"H373": "Kann das Blut schädigen."}
+    for printed in ("H373 (Blut)", "H373: (Blut)"):
+        line = normalize_statements(printed, ("H", "EUH"))
+        assert codes_without_wording(line) == ["H373"]
+        assert (
+            with_section_16(line, wordings) == "H373 (Blut): Kann das Blut schädigen."
+        )
+    assert normalize_statements("H373 (Blut)", ("H", "EUH")) == "H373 (Blut)"
+    assert normalize_statements("H302 (oral)", ("H", "EUH")) == "H302: (oral)"
