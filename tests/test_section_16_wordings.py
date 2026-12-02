@@ -287,3 +287,62 @@ def test_a_bare_code_at_the_end_of_a_statement_s_line_is_without_a_sentence() ->
     )
     # Without a sentence for it, the line stays as it is.
     assert with_section_16(text, {"H335": "Kann die Atemwege reizen."}) == text
+
+
+RUN_INTO_2_3 = (
+    "2.2 Kennzeichnungselemente\n"
+    "Signalwort: Achtung\n"
+    "Gefahrenhinweise: H319 Verursacht schwere Augenreizung.\n"
+    "Sicherheitshinweise: P102, P501: Andere Gefahren, die zu keiner Einstufung "
+    "führen: keine bekannt\n"
+)
+WORDED_P_IN_16 = (
+    "P102: Darf nicht in die Hände von Kindern gelangen.\n"
+    "P501: Inhalt/Behälter der Entsorgung zuführen.\n"
+)
+
+
+@pytest.mark.spec("SDB-222", "SDB-30")
+def test_text_behind_a_list_that_is_none_of_its_sentences_is_not_theirs() -> None:
+    """The start of 2.3 run into the line of the P codes (#69)."""
+    label = _parsed(
+        RUN_INTO_2_3, WORDED_P_IN_16, "Eye Irrit. 2, H319\n"
+    ).sheet.hazard_statements
+    # The text stays as printed (SDB-169) ...
+    assert label.precautionary_text == (
+        "P102, P501: Andere Gefahren, die zu keiner Einstufung führen: keine bekannt"
+    )
+    # ... but the codes count as codes without a sentence.
+    assert codes_without_wording(label.precautionary_text) == ["P102", "P501"]
+    assert label.section_16_wordings == {
+        "P102": "Darf nicht in die Hände von Kindern gelangen.",
+        "P501": "Inhalt/Behälter der Entsorgung zuführen.",
+    }
+    assert with_section_16(label.precautionary_text, label.section_16_wordings) == (
+        "P102: Darf nicht in die Hände von Kindern gelangen.\n"
+        "P501: Inhalt/Behälter der Entsorgung zuführen."
+    )
+
+
+@pytest.mark.spec("SDB-222", "SDB-30")
+def test_text_behind_a_list_that_holds_a_wording_is_its_sentence() -> None:
+    """ "P280, P501: Schutzhandschuhe tragen. …" is the sheet's own statement."""
+    text = "P280, P501: Schutzhandschuhe tragen. Inhalt/Behälter … zuführen."
+    assert codes_without_wording(text) == []
+    assert with_section_16(text, {"P280": "Anders.", "P501": "Anders."}) == text
+
+
+@pytest.mark.spec("SDB-52")
+def test_a_row_stays_beside_a_list_whose_text_is_none_of_its_sentences() -> None:
+    """A row of codes from 2.1 goes only where each code has its sentence; the
+    start of 2.3 behind a list is none."""
+    label = _parsed(
+        "2.2 Kennzeichnungselemente\n"
+        "Signalwort: Achtung\n"
+        "Gefahrenhinweise:\n"
+        "H315\n"
+        "H315, H319: Andere Gefahren, die zu keiner Einstufung führen: Keine.\n",
+        "",
+        "Skin Irrit. 2, H315\nEye Irrit. 2, H319\n",
+    ).sheet.hazard_statements
+    assert "H315\n" in f"{label.hazard_text}\n"

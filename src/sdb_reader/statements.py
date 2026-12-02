@@ -1682,15 +1682,24 @@ def statement_code(statement: re.Match[str]) -> str:
     return code + letters.group(0) if letters and code.startswith("H") else code
 
 
-def _codes_alone(line: str) -> list[str] | None:
+def codes_alone(line: str) -> list[str] | None:
     """The codes *line* names without a sentence, or None where it has one.
 
     A code on its own line or a row of codes ("P102, P101, P501:",
-    "H314-H335", "H361d, H373."), a combination counting as one.
+    "H314-H335", "H361d, H373."), a combination counting as one. So is a list
+    of codes with text behind it that holds none of their wordings (SDB-30):
+    "P102, P501: Andere Gefahren, die zu keiner Einstufung führen".
     """
-    if _ROW.match(line) is None:
+    if _ROW.match(line) is not None:
+        return [re.sub(r"\s*\+\s*", "+", code) for code in re.findall(_ROW_ITEM, line)]
+    listed = CODE_LIST_LINE.match(line)
+    if listed is None:
         return None
-    return [re.sub(r"\s*\+\s*", "+", code) for code in re.findall(_ROW_ITEM, line)]
+    codes = [
+        re.sub(r"\s*\+\s*", "+", code)
+        for code in re.split(r"\s*[,;]\s*", listed.group(2))
+    ]
+    return None if holds_a_wording_of(listed.group(3) or "", codes) else codes
 
 
 # A row of codes at the end of a statement's line, behind the end of its
@@ -1715,7 +1724,7 @@ def _trailing_row_apart(
     ['Siehe Abschnitt 8. H319']
     """
     statement = STATEMENT_LINE.match(line)
-    if statement is None or _codes_alone(line) is not None:
+    if statement is None or codes_alone(line) is not None:
         return [line]
     trailing = _TRAILING_ROW.search(line, statement.start(4))
     if trailing is None or any(
@@ -1732,7 +1741,7 @@ def worded_codes(text: str) -> set[str]:
     Kann …") share it."""
     worded: set[str] = set()
     for line in text.split("\n"):
-        if _codes_alone(line) is not None:
+        if codes_alone(line) is not None:
             continue
         statement = STATEMENT_LINE.match(line)
         if statement is None:
@@ -1767,7 +1776,7 @@ def codes_without_wording(text: str | None) -> list[str]:
         code
         for line in text.split("\n")
         for piece in _trailing_row_apart(line)
-        for code in (_codes_alone(piece) or [])
+        for code in (codes_alone(piece) or [])
     ]
     return [code for code in dict.fromkeys(alone) if code not in worded]
 
@@ -1796,7 +1805,7 @@ def with_section_16(text: str | None, wordings: Mapping[str, str]) -> str | None
     lines: list[str] = []
     for line in text.split("\n"):
         *before, row = _trailing_row_apart(line)
-        codes = _codes_alone(row)
+        codes = codes_alone(row)
         if codes is None or not any(
             code in wordings and code not in worded for code in codes
         ):

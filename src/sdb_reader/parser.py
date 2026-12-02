@@ -30,6 +30,7 @@ from .statements import (
     STATEMENT_LINE,
     base_code,
     canonical_text,
+    codes_alone,
     codes_from_wording,
     codes_without_wording,
     euh_statements_by_wording,
@@ -4212,10 +4213,12 @@ def _has_a_sentence_of_its_own(statement: str) -> bool:
     The sentence begins as the regulation words the code, or it is one in its
     own right, four words or more and brought to an end: "P103: Lesen Sie
     sämtliche Anweisungen aufmerksam und befolgen Sie diese." is the newer
-    wording, "H319 Berechnungsverfahren." a cell of 2.1's table.
+    wording, "H319 Berechnungsverfahren." a cell of 2.1's table. Text behind a
+    list of codes is theirs only where it holds one of their wordings (SDB-30):
+    "P102, P501: Andere Gefahren, die zu keiner Einstufung führen." is not.
     """
     codes = _LEADING_STATEMENT_CODES.match(statement)
-    if codes is None or _ONLY_CODES.match(statement):
+    if codes is None or _ONLY_CODES.match(statement) or codes_alone(statement):
         return False
     wording = statement[codes.end() :].lstrip(" :-–")
     bounds = wording_bounds(_listed(codes.group(1))[-1])
