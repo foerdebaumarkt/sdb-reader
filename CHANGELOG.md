@@ -23,7 +23,8 @@ Up to 0.15.0 the rise of a stage version and a changed reading stand under
 - **`PARSER_VERSION` is 27** (0.17.0: 26): text behind a list of codes
   that holds none of their wordings is no longer their sentence; "H373
   (Blut)" gets its sentence from section 16; a column of codes whose
-  sentences start on the last code's line gets them. Readings
+  sentences start on the last code's line gets them; a small package's
+  label gets sentences from section 16. Readings
   kept from before should be made again from the stored texts;
   `EXTRACTION_VERSION` stays 2.
 
@@ -43,6 +44,11 @@ Up to 0.15.0 the rise of a stage version and a changed reading stand under
   …". There a line of four words or more counts without a full stop, as
   section 16 often lists its sentences. `normalize_statements` keeps the
   parenthesis before the colon (#74).
+
+- **A small package's label takes sentences from section 16 too.** A
+  code that neither it nor the label of the same sheet prints with a
+  sentence gets the one section 16 prints, in the small label's own
+  `section_16_wordings`; until now these were always empty (#71).
 
 - **A column of codes whose sentences start on the last code's line gets
   them.** "P101" / "P102" / "P264" / "P501 Ist ärztlicher Rat … zuführen."

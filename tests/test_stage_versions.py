@@ -43,7 +43,7 @@ STAGES: dict[str, tuple[tuple[str, ...], int, str]] = {
             "verification.py",
         ),
         27,
-        "487f805e7bcf564e",
+        "aa67439e006089c6",
     ),
 }
 

@@ -2541,6 +2541,10 @@ def _parse_hazard_statements(
     for block in blocks:
         further, block_warnings = _further_label(block, furniture)
         _sentences_from_the_label(further.label, hazard_statements)
+        # What neither it nor the label words, section 16 may (SDB-222).
+        further.label.section_16_wordings = _section_16_wordings(
+            further.label, sections.get(Section.OTHER, ""), furniture
+        )
         hazard_statements.further_labels.append(further)
         warnings.extend(block_warnings)
     return hazard_statements, warnings

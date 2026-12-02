@@ -412,3 +412,47 @@ def test_a_bare_code_gives_way_to_its_filled_hole() -> None:
     assert with_section_16("H373\nH373 (Blut)", {"H373": "Kann …"}) == (
         "H373 (Blut): Kann …"
     )
+
+
+SMALL_PACKAGE = (
+    "2.2 Kennzeichnungselemente\n"
+    "Signalwort: Achtung\n"
+    "Gefahrenhinweise: H319 Verursacht schwere Augenreizung.\n"
+    "Sicherheitshinweise: P280 Schutzhandschuhe tragen.\n"
+    "Kennzeichnung von Verpackungen bei einem Inhalt von nicht mehr als 125 ml\n"
+    "Signalwort: Achtung\n"
+    "Gefahrenhinweise: H319\n"
+    "Sicherheitshinweise: P102, P280, P501\n"
+)
+
+
+@pytest.mark.spec("SDB-222", "SDB-188")
+def test_a_small_package_s_label_takes_sentences_from_section_16_too() -> None:
+    """Its own sentence, then the label's, then section 16's (#71)."""
+    label = _parsed(
+        SMALL_PACKAGE,
+        WORDED_P_IN_16 + "P280: Schutzkleidung tragen.\n",
+        "Eye Irrit. 2, H319\n",
+    ).sheet.hazard_statements
+    small = label.further_labels[0].label
+    # The label's own sentences (SDB-188) ...
+    assert small.hazard_text == "H319 Verursacht schwere Augenreizung."
+    assert small.precautionary_text == "P102\nP280 Schutzhandschuhe tragen.\nP501"
+    # ... and section 16's for what neither prints with one.
+    assert small.section_16_wordings == {
+        "P102": "Darf nicht in die Hände von Kindern gelangen.",
+        "P501": "Inhalt/Behälter der Entsorgung zuführen.",
+    }
+    assert label.section_16_wordings == {}
+    assert with_section_16(small.precautionary_text, small.section_16_wordings) == (
+        "P102: Darf nicht in die Hände von Kindern gelangen.\n"
+        "P280 Schutzhandschuhe tragen.\n"
+        "P501: Inhalt/Behälter der Entsorgung zuführen."
+    )
+    # A stored reading keeps them.
+    extraction = _extraction(SMALL_PACKAGE, WORDED_P_IN_16, "Eye Irrit. 2, H319\n")
+    sheet = SDSParser(language="de").parse(extraction).sheet
+    stored = sheet_from_dict(sheet_to_dict(sheet, extraction))
+    assert stored.hazard_statements.further_labels[0].label.section_16_wordings == (
+        small.section_16_wordings
+    )
