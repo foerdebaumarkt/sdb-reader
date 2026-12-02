@@ -18,6 +18,16 @@ Up to 0.15.0 the rise of a stage version and a changed reading stand under
 
 ## Unreleased
 
+### Fixed
+
+- **A bare code at the end of a statement's line stands on its own.**
+  "H315 Verursacht Hautreizungen. H319" stayed one line in
+  `normalize_statements`, and `codes_without_wording` and `with_section_16`
+  did not see H319 as a code without a sentence. It now starts a line of its
+  own, and `with_section_16` gives it its sentence from section 16 (#70). The
+  parser already put such a code on a line of its own, so no reading
+  changes; the fix matters for texts from other sources.
+
 ## 0.17.0 – 2026-11-27
 
 This release fixes one reading: a label that prints its H sentences

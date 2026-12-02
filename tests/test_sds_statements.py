@@ -549,6 +549,34 @@ class TestNormalizeStatements:
             "Kann Schläfrigkeit und Benommenheit verursachen."
         )
 
+    @pytest.mark.spec("SDB-17")
+    def test_a_bare_code_behind_a_sentence_starts_its_own_line(self) -> None:
+        """Left on the line, with_section_16 could not see it as a code
+        without a sentence (#70)."""
+        assert normalize_statements(
+            "H315 Verursacht Hautreizungen. H319", ("H", "EUH")
+        ) == ("H315: Verursacht Hautreizungen.\nH319")
+        assert normalize_statements(
+            "P280 Schutzhandschuhe tragen.\n"
+            "P264 Nach Gebrauch Hände gründlich waschen. P102, P501.",
+            ("P",),
+        ) == (
+            "P280: Schutzhandschuhe tragen.\n"
+            "P264: Nach Gebrauch Hände gründlich waschen.\n"
+            "P102, P501."
+        )
+
+    @pytest.mark.spec("SDB-17")
+    def test_a_code_behind_other_text_stays(self) -> None:
+        """Only a statement's line gives up the codes at its end, and only
+        codes of the kinds the text holds."""
+        assert normalize_statements("Siehe Abschnitt 8. H319", ("H",)) == (
+            "Siehe Abschnitt 8. H319"
+        )
+        assert normalize_statements(
+            "H315 Verursacht Hautreizungen. P501", ("H", "EUH")
+        ) == ("H315: Verursacht Hautreizungen. P501")
+
     @pytest.mark.spec("SDB-30")
     def test_a_list_of_codes_stays_on_one_line(self) -> None:
         """For the rendering to read it as a list: split at "P501:", the

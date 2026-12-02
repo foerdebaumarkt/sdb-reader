@@ -275,3 +275,15 @@ def test_a_row_goes_where_its_code_has_text_behind_it() -> None:
         classification="Spezifische Zielorgan-Toxizität, Kategorie 2\nH373\n",
     ).sheet.hazard_statements
     assert label.hazard_text == "H373 (Blut)"
+
+
+@pytest.mark.spec("SDB-222")
+def test_a_bare_code_at_the_end_of_a_statement_s_line_is_without_a_sentence() -> None:
+    """ "H319" behind H315's sentence was glued to it and not looked up (#70)."""
+    text = "H315: Verursacht Hautreizungen. H319"
+    assert codes_without_wording(text) == ["H319"]
+    assert with_section_16(text, {"H319": "Verursacht schwere Augenreizung."}) == (
+        "H315: Verursacht Hautreizungen.\nH319: Verursacht schwere Augenreizung."
+    )
+    # Without a sentence for it, the line stays as it is.
+    assert with_section_16(text, {"H335": "Kann die Atemwege reizen."}) == text
