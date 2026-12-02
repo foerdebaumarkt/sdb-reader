@@ -18,7 +18,22 @@ Up to 0.15.0 the rise of a stage version and a changed reading stand under
 
 ## Unreleased
 
+### Read again
+
+- **`PARSER_VERSION` is 27** (0.17.0: 26): text behind a list of codes
+  that holds none of their wordings is no longer their sentence. Readings
+  kept from before should be made again from the stored texts;
+  `EXTRACTION_VERSION` stays 2.
+
 ### Fixed
+
+- **Text behind a list of codes that is none of their sentences is not
+  theirs.** On "P102, P501: Andere Gefahren, die zu keiner Einstufung
+  führen: keine bekannt", the start of 2.3 run into the label counted as
+  the sentence of P102 and P501, so section 16 was not looked up for them
+  and `with_section_16` kept the line. The codes now count as codes without
+  a sentence; `with_section_16` gives them their sentences from section 16
+  and drops the text, as `render_statements` already did (#69).
 
 - **A bare code at the end of a statement's line stands on its own.**
   "H315 Verursacht Hautreizungen. H319" stayed one line in
