@@ -18,6 +18,22 @@ Up to 0.15.0 the rise of a stage version and a changed reading stand under
 
 ## Unreleased
 
+### Read again
+
+- **`PARSER_VERSION` is 28** (0.18.0: 27): on a text read by text
+  recognition, a code the regulation does not know takes the code of the
+  sentence behind it. Readings kept from before should be made again from
+  the stored texts; `EXTRACTION_VERSION` stays 2.
+
+### Fixed
+
+- **A code text recognition misreads takes the code of its sentence.**
+  Tesseract reads "H318 Verursacht schwere Augenschäden." as "H3138 …" or
+  "H313 …", depending on its version, and the label lost H318. On a text
+  read by text recognition, a code the regulation does not know, in front
+  of a sentence that is the wording of exactly one code of its kind, is
+  that code (SDB-223, #82). A text layer keeps every code as printed.
+
 ## 0.18.0 – 2026-12-02
 
 This release gives more codes the sentence the sheet prints for them. A
