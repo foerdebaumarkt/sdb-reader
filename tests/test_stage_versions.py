@@ -42,8 +42,8 @@ STAGES: dict[str, tuple[tuple[str, ...], int, str]] = {
             "statements.py",
             "verification.py",
         ),
-        27,
-        "3ac98e89c77e3221",
+        28,
+        "18f49d937a2155e5",
     ),
 }
 

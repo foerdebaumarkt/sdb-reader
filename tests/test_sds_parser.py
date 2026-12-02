@@ -5302,3 +5302,79 @@ class TestADateMonthFirst:
         text = "Ausgabedatum/: 08/31/2020\nSeite: 1/19\nÜberarbeitungsdatum"
 
         assert _extract_issue_date(text) == date(2020, 8, 31)
+
+
+def _ocr_statement_texts(label: str) -> tuple[str | None, str | None, str | None]:
+    """The statement texts of a label as text recognition read it."""
+    text = (
+        "ABSCHNITT 2: Mögliche Gefahren\n2.2 Kennzeichnungselemente\n"
+        + label
+        + "\n2.3 Sonstige Gefahren\nKeine.\n"
+    )
+    extraction = dataclasses.replace(_build_extraction(text), extractor="pymupdf+ocr")
+    hazards = SDSParser().parse(extraction).sheet.hazard_statements
+    return hazards.hazard_text, hazards.precautionary_text, hazards.supplemental_text
+
+
+@pytest.mark.spec("SDB-223")
+class TestACodeTheRegulationDoesNotKnow:
+    """Text recognition misreads a code; the sentence behind it says which (#82)."""
+
+    @pytest.mark.parametrize("misread", ["H3138", "H313"])
+    def test_takes_the_code_of_its_sentence(self, misread: str) -> None:
+        hazard, _, _ = _ocr_statement_texts(
+            "Gefahrenhinweise\n"
+            "H315 Verursacht Hautreizungen.\n"
+            f"{misread} Verursacht schwere Augenschäden.\n"
+            "Sicherheitshinweise\nP280 Schutzhandschuhe tragen."
+        )
+
+        assert hazard == (
+            "H315 Verursacht Hautreizungen.\nH318 Verursacht schwere Augenschäden."
+        )
+
+    def test_a_text_layer_keeps_the_sheet_s_own_code(self) -> None:
+        """A typo in a text layer is the sheet's own code, as printed."""
+        hazard, _, _ = _statement_texts(
+            "Gefahrenhinweise\n"
+            "H315 Verursacht Hautreizungen.\n"
+            "H3138 Verursacht schwere Augenschäden.\n"
+            "Sicherheitshinweise\nP280 Schutzhandschuhe tragen."
+        )
+
+        assert hazard is not None
+        assert "H318" not in hazard
+
+    def test_a_known_code_stays_before_another_s_sentence(self) -> None:
+        hazard, _, _ = _ocr_statement_texts(
+            "Gefahrenhinweise\n"
+            "H315 Verursacht Hautreizungen.\n"
+            "H319 Verursacht schwere Augenschäden.\n"
+            "Sicherheitshinweise\nP280 Schutzhandschuhe tragen."
+        )
+
+        assert hazard is not None
+        assert "H318" not in hazard
+
+    def test_a_sentence_of_no_single_code_leaves_the_code(self) -> None:
+        hazard, _, _ = _ocr_statement_texts(
+            "Gefahrenhinweise\n"
+            "H315 Verursacht Hautreizungen.\n"
+            "H3138 Siehe Abschnitt 11.\n"
+            "Sicherheitshinweise\nP280 Schutzhandschuhe tragen."
+        )
+
+        assert hazard == "H315 Verursacht Hautreizungen."
+
+    def test_a_precautionary_code(self) -> None:
+        _, precautionary, _ = _ocr_statement_texts(
+            "Gefahrenhinweise\nH315 Verursacht Hautreizungen.\n"
+            "Sicherheitshinweise\n"
+            "P1020 Darf nicht in die Hände von Kindern gelangen.\n"
+            "P405 Unter Verschluss aufbewahren."
+        )
+
+        assert precautionary == (
+            "P102 Darf nicht in die Hände von Kindern gelangen.\n"
+            "P405 Unter Verschluss aufbewahren."
+        )

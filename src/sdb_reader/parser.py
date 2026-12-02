@@ -1437,7 +1437,10 @@ class SDSParser:
         sections = split_sections(extraction.text)
 
         hazards, hazard_warnings = _parse_hazard_statements(
-            sections, extraction.text, pages=extraction.pages_sampled
+            sections,
+            extraction.text,
+            pages=extraction.pages_sampled,
+            read_by_ocr=extraction.extractor == "pymupdf+ocr",
         )
         stated = stated_classification(sections.get(Section.HAZARDS, ""))
         if (
@@ -2149,6 +2152,45 @@ def _mend_codes(text: str) -> str:
     )
 
 
+# A line that begins with what looks like a code, three or four digits, and a
+# sentence behind it: "H3138 Verursacht schwere Augenschäden." (SDB-223).
+_CODE_BEFORE_SENTENCE = re.compile(
+    r"(?m)^([^\S\n]*[-•·*]?[^\S\n]*)(EUH|H|P)(\d{3,4})(?!\d)"
+    r"([^\S\n]*[:\-–]?[^\S\n]*)([A-ZÄÖÜ][^\n]*)$"
+)
+
+
+def _codes_of_their_sentences(text: str) -> str:
+    """*text*, read by text recognition, with a code the regulation does not
+    know, in front of a sentence that is the wording of exactly one code of
+    its kind, replaced by that code (SDB-223).
+
+    Text recognition reads "H318 Verursacht schwere Augenschäden." as "H3138
+    …" or "H313 …"; neither is a code of the regulation, and the sentence
+    says which one the sheet prints. A text layer stays as printed: there the
+    unknown code is the sheet's own.
+    """
+    known = statement_codes()
+
+    def mended(match: re.Match[str]) -> str:
+        lead, kind, number, separator, sentence = match.groups()
+        if f"{kind}{number}" in known:
+            return match.group(0)
+        candidates = {
+            code
+            for code in codes_from_wording(sentence)
+            if "+" not in code and re.sub(r"\d.*", "", code) == kind
+        }
+        if len(candidates) != 1:
+            return match.group(0)
+        (code,) = candidates
+        if not begins_wording(code, sentence):
+            return match.group(0)
+        return f"{lead}{code}{separator or ' '}{sentence}"
+
+    return _CODE_BEFORE_SENTENCE.sub(mended, text)
+
+
 def _without_the_old_directives_phrase(text: str) -> tuple[str, list[str]]:
     """*text* without the Preparations Directive's sentence that a safety data
     sheet is to be had on request, and the sentences taken out (SDB-123): it
@@ -2468,13 +2510,19 @@ def _parse_hazard_statements(
     full_text: str,
     *,
     pages: int,
+    read_by_ocr: bool,
 ) -> tuple[HazardStatements, list[Message]]:
     warnings: list[Message] = []
-    full_text, _ = _without_the_old_directives_phrase(_mend_codes(full_text))
+
+    def mended(text: str) -> str:
+        text = _mend_codes(text)
+        return _codes_of_their_sentences(text) if read_by_ocr else text
+
+    full_text, _ = _without_the_old_directives_phrase(mended(full_text))
     old_phrases: list[str] = []
     if Section.HAZARDS in sections:
         hazards_text, old_phrases = _without_the_old_directives_phrase(
-            _mend_codes(sections[Section.HAZARDS])
+            mended(sections[Section.HAZARDS])
         )
         sections = {**sections, Section.HAZARDS: hazards_text}
 
