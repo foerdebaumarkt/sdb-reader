@@ -18,6 +18,15 @@ Up to 0.15.0 the rise of a stage version and a changed reading stand under
 
 ## Unreleased
 
+## 0.19.0 – 2026-12-02
+
+This release fixes one reading of scanned sheets. Text recognition
+misreads a code depending on its version ("H318" as "H3138" or "H313"), and
+the label lost the code; now the sentence behind an unknown code decides
+which code it is. It matters to a caller that reads sheets without a text
+layer. Readings kept from 0.18 should be made again; the stored texts stay
+valid.
+
 ### Read again
 
 - **`PARSER_VERSION` is 28** (0.18.0: 27): on a text read by text
