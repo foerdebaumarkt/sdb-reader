@@ -159,6 +159,8 @@ def normalize_statements(text: str, prefixes: Sequence[str]) -> str:
         # Darf nicht …", as two suppliers print it (SDB-47): kept as
         # the separator, the line read "P102- Darf …" in the output, where the
         # model's answers read "P102: Darf …".
+        # A parenthesis between the code and its colon fills a hole of the
+        # wording and stays where it is: "H373 (Blut): Kann …" (SDB-222).
         _colon_inserter = re.compile(
             rf"{_codes}(?!\s*:)[^\S\n]+[-–—][^\S\n]*|"
             rf"{_codes}(?!\s*:)[^\S\n]+|"
@@ -166,10 +168,16 @@ def normalize_statements(text: str, prefixes: Sequence[str]) -> str:
             rf"{_codes}[-–—][^\S\n]++(?!{_code_pats})",
             re.IGNORECASE,
         )
-        normalized = _colon_inserter.sub(
-            lambda m: f"{m.group(1) or m.group(2) or m.group(3) or m.group(4)}: ",
-            normalized,
-        )
+
+        def _with_colon(m: re.Match[str]) -> str:
+            # A parenthesis that fills a hole of the wording stays between
+            # the code and its colon: "H373 (Blut): Kann …" (SDB-17).
+            ahead = _PARENTHESIS_AHEAD.match(m.string, m.start())
+            if m.group(2) and ahead and _hole_filled(ahead.group(1)):
+                return m.group(0)
+            return f"{m.group(1) or m.group(2) or m.group(3) or m.group(4)}: "
+
+        normalized = _colon_inserter.sub(_with_colon, normalized)
 
     pattern: re.Pattern[str] | None = None
     if "\n" not in normalized and uppercase_prefixes:
@@ -187,7 +195,8 @@ def normalize_statements(text: str, prefixes: Sequence[str]) -> str:
                 # ("P102, P101, P501:") stays whole too, for the rendering to
                 # read as one (SDB-30).
                 cached = re.compile(
-                    rf"(?P<leading>\s*)(?P<code>(?:{code_pattern})(?:\s*[+\-–,;]\s*(?:{code_pattern}))*\s*:)",
+                    rf"(?P<leading>\s*)(?P<code>(?:{code_pattern})(?:\s*[+\-–,;]\s*(?:{code_pattern}))*"
+                    r"(?:\s*\([^()\n]*\))?\s*:)",
                     re.IGNORECASE,
                 )
             else:
@@ -531,8 +540,10 @@ _EFFECT_OPENINGS = {
     ),
 }
 # Where a sentence can begin inside running text: at its start, or behind the
-# end of the sentence or the label before it ("Prävention: Freisetzung …").
-_SENTENCE_START = re.compile(r"(?:^|(?<=[.:!?] ))")
+# end of the sentence or the label before it ("Prävention: Freisetzung …"),
+# or behind a dash that sets sentences apart ("… bereithalten. – Darf nicht
+# …", "Kein Erbrechen herbeiführen – Bei Berührung mit der Haut: …").
+_SENTENCE_START = re.compile(r"(?:^|(?<=[.:!?] )|(?<= [–-] ))")
 # A label left at the end of what a statement was cut from: "… Gebrauch.
 # Reaktion:" before the next statement.
 _LABEL_AT_END = re.compile(r"(?<=[.!?])\s+[A-ZÄÖÜ][\wäöüß /-]{0,40}:\s*$")
@@ -583,16 +594,65 @@ def _is_its_choice(text: str, start: int, bounds: WordingBounds) -> bool:
     return len(named) > 1
 
 
+# How many words of an earlier wording identify it: more than of today's,
+# which other codes' openings are checked against.
+_EARLIER_OPENING_WORDS = 5
+
+
+@lru_cache(maxsize=512)
+def _earlier_openings(code: str) -> tuple[re.Pattern[str], ...]:
+    """How the wordings earlier consolidations gave *code* begin (SDB-52).
+
+    The words before the first hole or choice, at most five, and the first
+    alternative of that choice where it would leave a single word: "Von
+    Hitze" for P210's "Von Hitze/Funken/offener Flamme/heißen Oberflächen
+    fernhalten." A wording that would still begin with one word gives none,
+    and so does one whose opening begins today's wording of another code:
+    "BEI KONTAKT MIT" would be P305's as much as P302+P352's.
+    """
+    patterns: list[re.Pattern[str]] = []
+    own = {base_code(code), *base_code(code).split("+")}
+    for wording in _earlier_wordings().get(base_code(code), ()):
+        tokens = _HOLE.split(_OPTIONAL.sub("", wording))[0].split()
+        words: list[str] = []
+        for token in tokens[:_EARLIER_OPENING_WORDS]:
+            if "/" in token:
+                if words:
+                    words.extend(_WORD.findall(token.split("/")[0]))
+                break
+            words.extend(_WORD.findall(token))
+        if len(words) < 2:
+            continue
+        opening = r"[\W_]+".join(map(re.escape, words))
+        pattern = re.compile(rf"(?<![^\W_]){opening}(?![^\W_])", re.IGNORECASE)
+        if not any(
+            pattern.match(other)
+            for other_code, other in _catalogue().items()
+            if other_code not in own and not set(other_code.split("+")) <= own
+        ):
+            patterns.append(pattern)
+    return tuple(patterns)
+
+
+def begins_wording(code: str, text: str) -> bool:
+    """Whether *text* begins as today's or an earlier wording of *code* begins
+    (SDB-52)."""
+    bounds = wording_bounds(code)
+    return bounds is not None and any(
+        opening.match(text) for opening in (bounds.opening, *_earlier_openings(code))
+    )
+
+
 def wordings_apart(codes: Sequence[str], passages: Sequence[str]) -> list[str] | None:
     """The sheet's sentence for each of *codes*, printed apart from them (SDB-52).
 
     *passages* is the text that carries no code, each passage one run of lines
     a sentence can run through. The codes are looked for in their order, each
-    by how the regulation's wording begins, at the start of a sentence; a
-    statement runs to the next one's start or to its passage's end, and no
-    further than the last words of its wording where it holds them. None unless
-    every code is found: half a row of codes with the sheet's sentences and
-    half without would say that the others have none.
+    by how the regulation's wording begins, today's or an earlier one's, at the
+    start of a sentence; a statement runs to the next one's start or to its
+    passage's end, and no further than the last words of its wording where it
+    holds them. None unless every code is found: half a row of codes with the
+    sheet's sentences and half without would say that the others have none.
     """
     texts = [re.sub(r"\s+", " ", passage).strip() for passage in passages]
     index = offset = 0
@@ -601,16 +661,18 @@ def wordings_apart(codes: Sequence[str], passages: Sequence[str]) -> list[str] |
         bounds = wording_bounds(code)
         if bounds is None:
             return None
+        openings = (bounds.opening, *_earlier_openings(code))
         while index < len(texts):
-            start = next(
+            start = min(
                 (
                     match.start()
-                    for match in bounds.opening.finditer(texts[index], offset)
+                    for opening in openings
+                    for match in opening.finditer(texts[index], offset)
                     if _SENTENCE_START.match(texts[index], match.start())
                     and not _runs_on(texts[index], match.start(), bounds.closing)
                     and _is_its_choice(texts[index], match.start(), bounds)
                 ),
-                None,
+                default=None,
             )
             if start is not None:
                 break
@@ -637,7 +699,8 @@ def wordings_apart(codes: Sequence[str], passages: Sequence[str]) -> list[str] |
         ]
         if ends:
             sentence = sentence[: ends[-1]]
-        statements.append(f"{code} {_LABEL_AT_END.sub('', sentence).strip()}")
+        sentence = re.sub(r"\s+[–-]$", "", _LABEL_AT_END.sub("", sentence).strip())
+        statements.append(f"{code} {sentence}")
     return statements
 
 
@@ -682,7 +745,10 @@ def wordings_in_print_order(
             (
                 (index, match.start())
                 for index, text in enumerate(texts)
-                for match in (bounds.opening.finditer(text) if bounds else ())
+                for opening in (
+                    (bounds.opening, *_earlier_openings(code)) if bounds else ()
+                )
+                for match in opening.finditer(text)
                 if _SENTENCE_START.match(text, match.start())
             ),
             None,
@@ -1757,27 +1823,69 @@ def worded_codes(text: str) -> set[str]:
     return worded
 
 
+# A code and a parenthesis in front of a colon: "H373 (Blut): Kann …".
+_PARENTHESIS_AHEAD = re.compile(r"([^()\n:]*?\([^()\n]*\))\s*:")
+# A code with nothing behind it but a parenthesis: "H373 (Blut)".
+_PARENTHESIS_ONLY = re.compile(rf"^\s*({_ROW_ITEM})\s*(\([^()\n]*\))\s*[.,;:]?\s*$")
+
+
+def _hole_filled(line: str) -> tuple[str, str] | None:
+    """The code of *line* and its parenthesis, where that is all the line
+    holds and the parenthesis fills a hole of the code's wording (SDB-222).
+
+    "H373 (Blut)" names the organ the regulation leaves open ("<alle
+    betroffenen Organe nennen, sofern bekannt>"); it is not the sentence.
+
+    >>> _hole_filled("H373 (Blut)")
+    ('H373', '(Blut)')
+    >>> _hole_filled("H319 (Augen)") is None
+    True
+    """
+    match = _PARENTHESIS_ONLY.match(line)
+    if match is None:
+        return None
+    code = re.sub(r"\s*\+\s*", "+", match.group(1))
+    wording = _catalogue().get(base_code(code))
+    if wording is None or _HOLE.search(wording) is None:
+        return None
+    return code, match.group(2)
+
+
+def _worded_apart_from_holes(lines: Sequence[str]) -> set[str]:
+    """The codes *lines* give a sentence, a parenthesis that only fills a
+    hole of a code's wording not counting as one (SDB-222)."""
+    return worded_codes("\n".join(line for line in lines if _hole_filled(line) is None))
+
+
 def codes_without_wording(text: str | None) -> list[str]:
     r"""The codes *text* names without a sentence and nowhere with one (SDB-222).
 
     A combination counts as one code; a code that stands with a sentence in a
     combination has one. A row at the end of a statement's line, behind the end
-    of its sentence, stands without one too.
+    of its sentence, stands without one too, and so does a code with nothing
+    behind it but the filling of a hole of its wording ("H373 (Blut)").
 
     >>> codes_without_wording("H302\nH302+H332: Gesundheitsschädlich …\nP102, P501")
     ['P102', 'P501']
     >>> codes_without_wording("H315: Verursacht Hautreizungen. H319")
     ['H319']
+    >>> codes_without_wording("H373 (Blut)")
+    ['H373']
     """
     if not text:
         return []
-    worded = worded_codes(text)
-    alone = [
-        code
-        for line in text.split("\n")
-        for piece in _trailing_row_apart(line)
-        for code in (codes_alone(piece) or [])
-    ]
+    lines = text.split("\n")
+    worded = _worded_apart_from_holes(lines)
+    alone: list[str] = []
+    for line in lines:
+        if (filled := _hole_filled(line)) is not None:
+            alone.append(filled[0])
+            continue
+        alone.extend(
+            code
+            for piece in _trailing_row_apart(line)
+            for code in (codes_alone(piece) or [])
+        )
     return [code for code in dict.fromkeys(alone) if code not in worded]
 
 
@@ -1789,7 +1897,9 @@ def with_section_16(text: str | None, wordings: Mapping[str, str]) -> str | None
     from *wordings* (``section_16_wordings`` of the label) where there is one,
     else alone; a code of the row that has its text elsewhere in *text* is
     left out. A row none of whose codes has a sentence in *wordings* stays as
-    it is, and so does every other line.
+    it is, and so does every other line. A code with nothing behind it but
+    the filling of a hole of its wording keeps it: "H373 (Blut): Kann die
+    Organe schädigen …".
 
     >>> print(with_section_16(
     ...     "P102, P501\nP280: Schutzhandschuhe tragen.",
@@ -1801,11 +1911,30 @@ def with_section_16(text: str | None, wordings: Mapping[str, str]) -> str | None
     """
     if not text or not wordings:
         return text
-    worded = worded_codes(text)
+    worded = _worded_apart_from_holes(text.split("\n"))
+    # A code that stands with a filled hole elsewhere gets its sentence there.
+    with_hole = {
+        found[0]
+        for line in text.split("\n")
+        if (found := _hole_filled(line)) is not None and found[0] in wordings
+    }
     lines: list[str] = []
     for line in text.split("\n"):
+        hole = _hole_filled(line)
+        if hole is not None:
+            code, parenthesis = hole
+            if code in wordings and code not in worded:
+                indent = line[: len(line) - len(line.lstrip())]
+                line = f"{indent}{code} {parenthesis}: {wordings[code]}"
+            lines.append(line)
+            continue
         *before, row = _trailing_row_apart(line)
         codes = codes_alone(row)
+        if codes is not None and with_hole.intersection(codes):
+            codes = [code for code in codes if code not in with_hole]
+            if not codes:
+                lines.extend(before)
+                continue
         if codes is None or not any(
             code in wordings and code not in worded for code in codes
         ):

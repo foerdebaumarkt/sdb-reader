@@ -10,7 +10,12 @@ import re
 
 import pytest
 
-from sdb_reader import sheet_from_dict, sheet_to_dict, with_section_16
+from sdb_reader import (
+    normalize_statements,
+    sheet_from_dict,
+    sheet_to_dict,
+    with_section_16,
+)
 from sdb_reader.extraction import ExtractionResult
 from sdb_reader.parser import ParsedSheet, SDSParser
 from sdb_reader.statements import codes_without_wording
@@ -76,6 +81,8 @@ def test_codes_without_a_sentence_get_the_one_section_16_prints() -> None:
     label = _parsed(CODES_ONLY, WORDED_IN_16).sheet.hazard_statements
     assert label.section_16_wordings == {
         "EUH210": "Sicherheitsdatenblatt auf Anfrage erhältlich.",
+        # "(Blut)" fills the organ the wording leaves open; it is no sentence.
+        "H373": "Kann die Organe schädigen bei längerer oder wiederholter Exposition.",
         "P102": "Darf nicht in die Hände von Kindern gelangen.",
         "P314": "Bei Unwohlsein ärztlichen Rat einholen/ärztliche Hilfe hinzuziehen.",
         "P501": (
@@ -232,7 +239,23 @@ def test_every_form_of_a_row_is_without_a_sentence(row: str) -> None:
 
 @pytest.mark.spec("SDB-222")
 def test_text_behind_a_code_counts_as_its_sentence() -> None:
-    assert codes_without_wording("H373 (Blut)") == []
+    assert codes_without_wording("H319 Augenreizung") == []
+    assert codes_without_wording("H319 (Augen)") == []
+
+
+@pytest.mark.spec("SDB-222")
+def test_a_parenthesis_that_fills_a_hole_is_no_sentence() -> None:
+    """ "H373 (Blut)" names the organ the regulation leaves open (#74)."""
+    assert codes_without_wording("H373 (Blut)") == ["H373"]
+    assert codes_without_wording("H360FD (oral)") == ["H360FD"]
+    # With its sentence elsewhere in the text, it has one.
+    assert codes_without_wording("H373 (Blut)\nH373: Kann die Organe schädigen.") == []
+    label = _parsed(CODES_ONLY, WORDED_IN_16).sheet.hazard_statements
+    assert label.hazard_text == "H373 (Blut)"
+    assert with_section_16(label.hazard_text, label.section_16_wordings) == (
+        "H373 (Blut): Kann die Organe schädigen bei längerer oder wiederholter "
+        "Exposition."
+    )
 
 
 @pytest.mark.spec("SDB-222")
@@ -346,3 +369,46 @@ def test_a_row_stays_beside_a_list_whose_text_is_none_of_its_sentences() -> None
         "Skin Irrit. 2, H315\nEye Irrit. 2, H319\n",
     ).sheet.hazard_statements
     assert "H315\n" in f"{label.hazard_text}\n"
+
+
+@pytest.mark.spec("SDB-222")
+def test_section_16_may_print_its_sentence_without_a_full_stop() -> None:
+    """The organ in place of "die Organe", and no full stop (#74)."""
+    label = _parsed(
+        CODES_ONLY,
+        "H373: Kann das Blut schädigen bei längerer oder wiederholter "
+        "(oraler) Exposition\n"
+        "H400: Sehr giftig für Wasserorganismen\n",
+    ).sheet.hazard_statements
+    assert label.section_16_wordings["H373"] == (
+        "Kann das Blut schädigen bei längerer oder wiederholter (oraler) Exposition"
+    )
+    shown = with_section_16(label.hazard_text, label.section_16_wordings)
+    assert shown == (
+        "H373 (Blut): Kann das Blut schädigen bei längerer oder wiederholter "
+        "(oraler) Exposition"
+    )
+    # The parenthesis stays where the sheet prints it.
+    assert normalize_statements(shown or "", ("H", "EUH")) == shown
+
+
+@pytest.mark.spec("SDB-222")
+@pytest.mark.parametrize(
+    "line",
+    [
+        "H373, H302, H315, H319, H411",
+        "H373 H302 H315 H319 H411",
+        "H373 STOT RE 2 Blut Leber",
+    ],
+)
+def test_without_a_full_stop_only_a_sentence_of_the_wording_counts(line: str) -> None:
+    """A row of codes or a table's leftovers is no sentence, stop or not."""
+    label = _parsed(CODES_ONLY, f"{line}\nH400: Sehr giftig.\n").sheet.hazard_statements
+    assert "H373" not in label.section_16_wordings
+
+
+@pytest.mark.spec("SDB-222")
+def test_a_bare_code_gives_way_to_its_filled_hole() -> None:
+    assert with_section_16("H373\nH373 (Blut)", {"H373": "Kann …"}) == (
+        "H373 (Blut): Kann …"
+    )
