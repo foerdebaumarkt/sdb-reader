@@ -56,16 +56,16 @@ class TestATextOfTheTextRecognition:
 
     def test_does_not_hold_with_another_version(self) -> None:
         """5.5.0 read "H318" as "H313", 5.5.5 as "H3138"."""
-        assert not extraction_holds(
-            _stored(extractor="pymupdf+ocr", tesseract="5.5.0")
-        )
+        assert not extraction_holds(_stored(extractor="pymupdf+ocr", tesseract="5.5.0"))
 
     def test_does_not_hold_without_its_version(self) -> None:
         assert not extraction_holds(_stored(extractor="pymupdf+ocr"))
 
     def test_does_not_hold_at_another_stage_whatever_the_version(self) -> None:
         assert not extraction_holds(
-            _stored(extractor="pymupdf+ocr", tesseract="5.5.4", stage="1+pymupdf-1.26.0")
+            _stored(
+                extractor="pymupdf+ocr", tesseract="5.5.4", stage="1+pymupdf-1.26.0"
+            )
         )
 
     def test_fails_where_tesseract_cannot_read(
