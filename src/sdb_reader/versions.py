@@ -12,7 +12,12 @@ asks (BIB-5).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 import pymupdf
+
+from . import extraction
 
 # Raise when the same PDF can give another text: extraction.py, layout.py,
 # line_breaks.py.
@@ -37,6 +42,33 @@ def extraction_stage() -> str:
     this and no other.
     """
     return f"{EXTRACTION_VERSION}+pymupdf-{pymupdf.__version__}"
+
+
+def extraction_holds(stored: Mapping[str, Any]) -> bool:
+    """Whether a text ``extraction_to_dict`` stored still holds (BIB-27).
+
+    It holds when it comes from today's ``extraction_stage()`` and, for a text
+    the text recognition read, when the ``tesseract`` installed is the version
+    that read it: another version reads the same picture otherwise. A text
+    the text recognition read that does not name its version no longer holds.
+    A text read from the text layer does not depend on ``tesseract``.
+
+    Asks the installed ``tesseract`` for its version only for a text it read,
+    and raises ``ExtractionError`` where that program cannot read, as reading
+    the file again would (SDB-116).
+
+    >>> extraction_holds(
+    ...     {"stage": extraction_stage(), "extractor": "pymupdf", "text": "",
+    ...      "pages_sampled": 1, "warnings": []}
+    ... )
+    True
+    """
+    if stored.get("stage") != extraction_stage():
+        return False
+    if stored.get("extractor") != "pymupdf+ocr":
+        return True
+    read_with = stored.get("tesseract")
+    return bool(read_with) and read_with == extraction._tesseract_version()
 
 
 def label_images_stage() -> str:

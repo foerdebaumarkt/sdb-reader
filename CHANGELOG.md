@@ -18,6 +18,18 @@ Up to 0.15.0 the rise of a stage version and a changed reading stand under
 
 ## Unreleased
 
+### Added
+
+- `extraction_holds(stored)` says whether a stored text still holds (BIB-27):
+  at today's `extraction_stage()` and, for a text read by text recognition,
+  with the version of `tesseract` that read it. Text recognition reads the
+  same picture differently from one version to the next ("H318" as "H313"
+  with 5.5.0, as "H3138" with 5.5.5), and comparing the stage alone kept
+  such a text. A text read by text recognition that names no version does
+  not hold; a text from the text layer holds across every version. A caller
+  that compares `stored["stage"]` with `extraction_stage()` can call
+  `extraction_holds` instead; the stored form and the stage stay as they are.
+
 ## 0.19.0 – 2026-12-02
 
 This release fixes one reading of scanned sheets. Text recognition
