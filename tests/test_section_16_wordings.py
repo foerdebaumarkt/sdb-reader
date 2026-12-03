@@ -460,7 +460,7 @@ def test_a_small_package_s_label_takes_sentences_from_section_16_too() -> None:
 
 @pytest.mark.spec("SDB-222", "SDB-17")
 def test_a_filled_hole_survives_normalising_first() -> None:
-    """The importer normalises each line before with_section_16."""
+    """A caller may normalise each line before with_section_16."""
     wordings = {"H373": "Kann das Blut schädigen."}
     for printed in ("H373 (Blut)", "H373: (Blut)"):
         line = normalize_statements(printed, ("H", "EUH"))
