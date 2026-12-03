@@ -112,6 +112,21 @@ assert stored["stage"].startswith(f"{EXTRACTION_VERSION}+pymupdf-")
 assert isinstance(PARSER_VERSION, int)
 ```
 
+A text read by text recognition depends on the program `tesseract` as well:
+another version reads the same picture as another text. The stored text names
+the version that read it as `tesseract`. `extraction_holds` decides for a
+stored text whether it still holds: at today's stage and, for a text read by
+text recognition, with the version of `tesseract` installed now. A text read
+by text recognition that names no version does not hold. A text from the text
+layer does not depend on `tesseract`, and `extraction_holds` asks the program
+only for a text it read:
+
+```python
+from sdb_reader import extraction_holds
+
+assert extraction_holds(stored)
+```
+
 The library's part of the value is the version of the module `pymupdf`,
 whichever distribution installed it (the package depends on `pymupdf-lite`).
 `label_images_stage()` does the same for the pictures, which `pymupdf` draws;

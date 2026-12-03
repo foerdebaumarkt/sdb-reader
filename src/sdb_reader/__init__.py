@@ -32,8 +32,8 @@ with any release, the parts that ask a language model included.
   ``extraction_to_dict`` and ``extraction_from_dict`` store a text,
   ``label_images_to_dict`` and ``label_images_from_dict`` its pictograms.
   ``EXTRACTION_VERSION``, ``LABEL_IMAGES_VERSION``, ``PARSER_VERSION``,
-  ``extraction_stage`` and ``label_images_stage`` say whether what was kept
-  still holds.
+  ``extraction_stage``, ``extraction_holds`` and ``label_images_stage`` say
+  whether what was kept still holds.
 - Judging a sheet: ``sheet_findings`` and the checks it is made of,
   ``classification`` and ``sheet_duty`` (``SheetDuty``); ``clp_expected`` gives the
   signal word and pictograms a label's codes call for and where the reading
@@ -129,6 +129,7 @@ from .versions import (
     EXTRACTION_VERSION,
     LABEL_IMAGES_VERSION,
     PARSER_VERSION,
+    extraction_holds,
     extraction_stage,
     label_images_stage,
 )
@@ -177,6 +178,7 @@ __all__ = [
     "euh_outside_label",
     "extract_pdf_text",
     "extraction_from_dict",
+    "extraction_holds",
     "extraction_stage",
     "extraction_to_dict",
     "label_images_from_dict",
