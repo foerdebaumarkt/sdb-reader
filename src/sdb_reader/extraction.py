@@ -297,6 +297,7 @@ def _recognise(page: pymupdf.Page, *, words: bool = False) -> str:
     """What text recognition reads on *page*, in a process of its own (SDB-224):
     the text, or with *words* a table of the words with their positions."""
     picture = page.get_pixmap(dpi=OCR_DPI)
+    pixels: bytes = picture.samples
     measures = (picture.width, picture.height, picture.n, picture.stride, OCR_DPI)
     # -P keeps the package's directory out of the import path: a module there
     # must not stand in for one of the standard library's.
@@ -304,7 +305,7 @@ def _recognise(page: pymupdf.Page, *, words: bool = False) -> str:
     try:
         result = subprocess.run(  # noqa: S603 -- this Python, our own script, numbers
             [*command, "words"] if words else command,
-            input=picture.samples,
+            input=pixels,
             capture_output=True,
             timeout=OCR_PAGE_TIMEOUT_SECONDS,
         )

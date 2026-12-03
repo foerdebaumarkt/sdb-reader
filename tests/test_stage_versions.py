@@ -26,7 +26,7 @@ STAGES: dict[str, tuple[tuple[str, ...], int, str]] = {
             "tessdata/deu.traineddata",
         ),
         3,
-        "0e21b90d903a8cca",
+        "f81540b25b3fab53",
     ),
     "LABEL_IMAGES_VERSION": (
         (
