@@ -18,9 +18,12 @@ Up to 0.15.0 the rise of a stage version and a changed reading stand under
 
 ## Unreleased
 
+## 0.20.0 – 2026-12-03
+
 Text recognition now comes with the package, in one fixed version, so a scan
 gives the same text on every machine. Nothing has to be installed for it any
-more.
+more. Texts and pictograms kept from 0.19 have to be read from the PDFs again;
+only scans can read differently.
 
 ### Breaking
 
