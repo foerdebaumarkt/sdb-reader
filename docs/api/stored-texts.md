@@ -79,11 +79,7 @@ assert sorted(stored) == ["extractor", "pages_sampled", "stage", "text", "warnin
 ```
 
 A text that text recognition read, in whole or for single pages, also holds
-`tesseract`: the version of the program that read it. That version is not
-part of the stage, because it concerns scans only and differs from machine to
-machine. If the same scan must give the same text everywhere, compare it with
-the version on the machine that reads next, and read the PDF again where they
-differ.
+`tesseract`: the version that read it.
 
 ## When what you kept is out of date
 
@@ -99,10 +95,10 @@ that only ever rises:
 Store all three numbers with every reading you keep, and compare them with the
 library's when you start.
 
-The text depends on the PDF library too. `extraction_stage()` names the
-reading stage's version together with the PDF library's, and a stored text
-carries that value as `stage`. A stored text holds only while its `stage` is
-the current one:
+The text depends on the PDF library and on Tesseract too, which reads scans.
+`extraction_stage()` names the reading stage's version together with theirs,
+such as `3+pymupdf-2.2+tesseract-5.5.4`, and a stored text carries that value
+as `stage`. A stored text holds only while its `stage` is the current one:
 
 ```python
 from sdb_reader import EXTRACTION_VERSION, PARSER_VERSION
@@ -112,25 +108,10 @@ assert stored["stage"].startswith(f"{EXTRACTION_VERSION}+pymupdf-")
 assert isinstance(PARSER_VERSION, int)
 ```
 
-A text read by text recognition depends on the program `tesseract` as well:
-another version reads the same picture as another text. The stored text names
-the version that read it as `tesseract`. `extraction_holds` decides for a
-stored text whether it still holds: at today's stage and, for a text read by
-text recognition, with the version of `tesseract` installed now. A text read
-by text recognition that names no version does not hold. A text from the text
-layer does not depend on `tesseract`, and `extraction_holds` asks the program
-only for a text it read:
-
-```python
-from sdb_reader import extraction_holds
-
-assert extraction_holds(stored)
-```
-
 The library's part of the value is the version of the module `pymupdf`,
 whichever distribution installed it (the package depends on `pymupdf-lite`).
-`label_images_stage()` does the same for the pictures, which `pymupdf` draws;
-stored pictures carry it as `stage`:
+`label_images_stage()` does the same for the pictures, which `pymupdf` draws
+and Tesseract finds on a scan; stored pictures carry it as `stage`:
 
 ```python
 from sdb_reader import LABEL_IMAGES_VERSION, label_images_stage

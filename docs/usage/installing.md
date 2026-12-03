@@ -5,10 +5,6 @@
 - **Python 3.12 or newer.** The command is a Python program. `python3 --version`
   shows which version you have. Supported is every Python version that is
   still maintained, from 3.12 on.
-- **`tesseract` with German language data**, only if you read scanned sheets.
-  A scanned sheet is a PDF whose pages are pictures. The program reads such a
-  page by text recognition, and `tesseract` is the program that does it. A
-  PDF that carries its text needs none.
 
 ## Install the command
 
@@ -37,39 +33,19 @@ runs; the command prints its version:
 sdb-reader --version
 ```
 
-The command brings two packages with it: `structlog` and `pymupdf-lite`,
-the lean distribution of the PDF library PyMuPDF. If the environment already
-holds the full `PyMuPDF`, remove it first: both provide the same module, and
-two copies of it in one environment overwrite each other.
+The command brings three packages with it: `structlog`, `tesserocr` for text
+recognition, and `pymupdf-lite`, the lean distribution of the PDF library
+PyMuPDF. If the environment already holds the full `PyMuPDF`, remove it first:
+both provide the same module, and two copies of it in one environment
+overwrite each other.
 
-## Install text recognition
+## Text recognition
 
-On macOS with Homebrew:
-
-```bash
-brew install tesseract tesseract-lang
-```
-
-On Debian or Ubuntu:
-
-```bash
-sudo apt-get install tesseract-ocr tesseract-ocr-deu
-```
-
-On Windows, install Tesseract with the German language data selected and make
-sure `tesseract` can be started from the command line.
-
-Tesseract version 5 or later is needed. With an older version the program
-reads no scan and says so in its output (`ocr-too-old`). Check the version and
-that the German data is there; the second command prints `deu` if it is:
-
-```bash
-tesseract --version
-tesseract --list-langs | grep -x deu
-```
-
-The program is tested with Tesseract 5.5. Which version read a scan is in the
-output, under `extraction.tesseract`.
+A scanned sheet is a PDF whose pages are pictures. The program reads such a
+page by text recognition. You install nothing for it: Tesseract and its German
+language data come with the package, in one fixed version, so that a scan gives
+the same text on every machine. A `tesseract` already on your machine is not
+used. Which version read a scan is in the output, under `extraction.tesseract`.
 
 ## Licence
 

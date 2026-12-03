@@ -85,7 +85,7 @@ wrong key, fails at once.
     "model": "some-model",
     "sheet_count": 1,
     "sent": "before-section-3",
-    "stage": "2+pymupdf-2.1",
+    "stage": "3+pymupdf-2.2+tesseract-5.5.4",
     "question": "5f0c1d9a2b7e",
     "usage": {"prompt_tokens": 1210, "completion_tokens": 190},
     "reading": {

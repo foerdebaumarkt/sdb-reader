@@ -1,14 +1,12 @@
-"""Text recognition with the real program, not a stand-in.
+"""Text recognition itself, not a stand-in (SDB-224).
 
-Every other test of a scanned sheet replaces ``tesseract``. This one runs it,
-so that a change in how the program is called, or in what the reader makes of
-its output, shows up before a user's scan does.
+Most tests of a scanned sheet replace what it reads. These run it, so that a
+change in how it is called, or in what the reader makes of its output, shows
+up before a user's scan does.
 """
 
 from __future__ import annotations
 
-import os
-import shutil
 from pathlib import Path
 
 import pymupdf
@@ -16,12 +14,19 @@ import pytest
 
 from sdb_reader import (
     DocumentKind,
+    ExtractionError,
+    Message,
     extract_pdf_text,
+    extraction as extraction_module,
     extraction_from_dict,
     extraction_to_dict,
     read_sheet,
     reading_to_dict,
 )
+
+# What tesserocr brings. Another version reads the same scan otherwise: before
+# this changes, measure what it changes (SDB-224).
+TESSERACT = "5.5.4"
 
 SHEET = """Sicherheitsdatenblatt
 gemäß Verordnung (EG) Nr. 1907/2006
@@ -31,15 +36,6 @@ ABSCHNITT 2: Mögliche Gefahren
 Signalwort: Achtung
 H315 Verursacht Hautreizungen.
 """
-
-# Locally a machine may lack the program; CI installs it and must run this.
-pytestmark = [
-    pytest.mark.real_tesseract,
-    pytest.mark.skipif(
-        shutil.which("tesseract") is None and not os.environ.get("CI"),
-        reason="tesseract is not installed on this machine",
-    ),
-]
 
 
 def _scan(path: Path) -> Path:
@@ -54,8 +50,8 @@ def _scan(path: Path) -> Path:
     return path
 
 
-@pytest.mark.spec("SDB-46", "SDB-116")
-def test_a_scanned_sheet_is_read_by_the_real_program(tmp_path: Path) -> None:
+@pytest.mark.spec("SDB-46", "SDB-224")
+def test_a_scanned_sheet_is_read_by_text_recognition(tmp_path: Path) -> None:
     path = _scan(tmp_path / "scan.pdf")
     with pymupdf.open(path) as document:
         assert document[0].get_text().strip() == ""
@@ -63,11 +59,10 @@ def test_a_scanned_sheet_is_read_by_the_real_program(tmp_path: Path) -> None:
     extraction = extract_pdf_text(path)
 
     assert extraction.extractor == "pymupdf+ocr"
-    # The program's version goes with the text it read, and into what is
-    # stored and printed (SDB-116).
+    # Tesseract's version goes with the text it read, and into what is stored
+    # and printed.
     version = extraction.metadata["tesseract"]
-    assert isinstance(version, str)
-    assert int(version.split(".")[0]) >= 5
+    assert version == TESSERACT
     assert extraction_to_dict(extraction)["tesseract"] == version
     assert (
         extraction_from_dict(extraction_to_dict(extraction)).metadata["tesseract"]
@@ -83,3 +78,53 @@ def test_a_scanned_sheet_is_read_by_the_real_program(tmp_path: Path) -> None:
     assert reading.verification.kind is DocumentKind.SAFETY_DATA_SHEET
     assert reading.parser_result is not None
     assert reading.parser_result.sheet.hazard_statements.hazard_codes == ["H315"]
+
+
+@pytest.mark.spec("SDB-224")
+def test_no_tesseract_on_the_machine_is_asked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Neither a program in the path nor its language data."""
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setenv("TESSDATA_PREFIX", str(tmp_path))
+
+    assert "H315" in extract_pdf_text(_scan(tmp_path / "scan.pdf")).text
+
+
+def _failure(path: Path) -> Message:
+    with pytest.raises(ExtractionError) as failure:
+        extract_pdf_text(_scan(path / "scan.pdf"))
+    return failure.value.message
+
+
+@pytest.mark.spec("SDB-224")
+@pytest.mark.parametrize(
+    ("script", "detail"),
+    [
+        ("import os; os._exit(9)", "exit code 9"),
+        (
+            "raise RuntimeError('Failed to init API')",
+            "RuntimeError: Failed to init API",
+        ),
+    ],
+)
+def test_a_crash_in_text_recognition_is_a_reason_the_file_cannot_be_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: str, detail: str
+) -> None:
+    worker = tmp_path / "worker.py"
+    worker.write_text(script)
+    monkeypatch.setattr(extraction_module, "_OCR_WORKER", worker)
+
+    assert _failure(tmp_path) == Message("ocr-failed", {"detail": detail})
+
+
+@pytest.mark.spec("SDB-224")
+def test_a_page_that_takes_too_long_is_stopped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    worker = tmp_path / "worker.py"
+    worker.write_text("import time; time.sleep(60)")
+    monkeypatch.setattr(extraction_module, "_OCR_WORKER", worker)
+    monkeypatch.setattr(extraction_module, "OCR_PAGE_TIMEOUT_SECONDS", 0.5)
+
+    assert _failure(tmp_path) == Message("ocr-timeout")

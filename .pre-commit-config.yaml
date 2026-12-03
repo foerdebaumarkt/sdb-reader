@@ -13,6 +13,8 @@ repos:
       - id: check-json
       - id: check-toml
       - id: check-added-large-files
+        # Tesseract's German language data, 1.5 MB (SDB-224).
+        exclude: ^src/sdb_reader/tessdata/deu\.traineddata$
 
   # Branch guard: no-commit-to-branch (main)
   - repo: https://github.com/pre-commit/pre-commit-hooks

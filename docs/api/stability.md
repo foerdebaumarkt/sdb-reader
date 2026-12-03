@@ -40,10 +40,6 @@ they hold, and a test of the specs fails when a rule has none.
 - **What a sheet reads as.** The reading of a given PDF can change when a
   stage version rises: that is what the versions are for. A release that
   changes what the same file gives says so in the changelog.
-- **Text recognition.** A sheet read by `tesseract` depends on the version of
-  that program on the machine. It is not part of `extraction_stage()`; the
-  text names it, and `extraction_holds` compares it with the installed one
-  (BIB-27).
 
 ## How the library changes
 

@@ -34,11 +34,11 @@ label.
 
 | Field | Meaning |
 | --- | --- |
-| `stage` | the reading stage the text comes from: its version and that of the PDF library; two runs of different stages may differ because the text differs, see [Comparing two runs](comparing-runs.md) |
+| `stage` | the reading stage the text comes from: its version, that of the PDF library and that of Tesseract; two runs of different stages may differ because the text differs, see [Comparing two runs](comparing-runs.md) |
 | `extractor` | `pymupdf` for a PDF that carries its text; `pymupdf+ocr` where text recognition read the pages |
 | `pages_sampled` | how many pages were read |
 | `character_count` | how many characters the text has |
-| `tesseract` | the version of the text recognition program that read the text; only where it read pages |
+| `tesseract` | the version of Tesseract, the text recognition that read the text; only where it read pages |
 | `warnings` | what was noticed, as [messages](#messages) |
 
 Text read by text recognition is less reliable than text the PDF carries.

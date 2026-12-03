@@ -112,8 +112,8 @@ Needs Python 3.12 or newer. Install it from the Python Package Index:
 uv tool install sdb-reader
 ```
 
-Scanned sheets are read by text recognition, which needs `tesseract` with
-German language data. [Installing](https://foerdebaumarkt.github.io/sdb-reader/latest/usage/installing.html) has the details.
+Scanned sheets are read by text recognition, which is installed with the
+package. [Installing](https://foerdebaumarkt.github.io/sdb-reader/latest/usage/installing.html) has the details.
 
 ## Limits
 

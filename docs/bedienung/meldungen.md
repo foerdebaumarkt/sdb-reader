@@ -23,9 +23,6 @@ ist und wie man ihre Sprache wählt, steht unter [Die Ausgabe verstehen](ausgabe
 | `pdf-unreadable` | `detail` | Die Datei lässt sich nicht als PDF öffnen: {detail} |
 | `no-text-layer` | `pages` | Das PDF hat keine Textschicht ({pages} Seite angesehen). / Das PDF hat keine Textschicht ({pages} Seiten angesehen). |
 | `no-text` | `pages`, `extractor` | Aus dem PDF ließ sich kein Text lesen ({pages} Seite angesehen, gelesen mit {extractor}). / Aus dem PDF ließ sich kein Text lesen ({pages} Seiten angesehen, gelesen mit {extractor}). |
-| `ocr-unavailable` | – | Die Texterkennung steht nicht zur Verfügung: Das Programm tesseract ist nicht installiert. Nötig ist es mit den deutschen Sprachdaten. |
-| `ocr-too-old` | `version`, `minimum` | Die Texterkennung steht nicht zur Verfügung: Installiert ist tesseract {version}, nötig ist mindestens Version {minimum}. |
-| `ocr-language-missing` | `language` | Die Texterkennung steht nicht zur Verfügung: Dem Programm tesseract fehlen die Sprachdaten „{language}“. |
 | `ocr-timeout` | – | Die Texterkennung hat für eine Seite zu lange gebraucht und wurde abgebrochen. |
 | `ocr-failed` | `detail` | Die Texterkennung ist gescheitert: {detail} |
 

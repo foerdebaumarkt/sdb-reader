@@ -13,11 +13,6 @@ your environment's: `uv run --python 3.12 --isolated pytest`.
 make venv            # uv sync --locked: exactly what uv.lock says
 ```
 
-For the one test that reads a scan with the real program, install
-`tesseract` with German language data
-([Installing](../usage/installing.md#install-text-recognition)). Without it
-the test is skipped on your machine; CI runs it.
-
 ## The checks
 
 | Command | Checks |

@@ -118,8 +118,8 @@ Index:
 uv tool install sdb-reader
 ```
 
-Gescannte Blätter werden per Texterkennung gelesen; dafür braucht es
-`tesseract` mit deutschen Sprachdaten. Die Einzelheiten stehen unter
+Gescannte Blätter werden per Texterkennung gelesen; sie wird mit dem Paket
+installiert. Die Einzelheiten stehen unter
 [Installation](docs/bedienung/installation.md).
 
 ## Grenzen

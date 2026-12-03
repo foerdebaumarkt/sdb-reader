@@ -7,8 +7,6 @@ are the public-domain drawings the references are made from.
 
 from __future__ import annotations
 
-import os
-import shutil
 from functools import partial
 from pathlib import Path
 
@@ -245,11 +243,6 @@ def _scan(drawn: Path, scanned: Path) -> Path:
 
 
 @pytest.mark.spec("SDB-204")
-@pytest.mark.real_tesseract
-@pytest.mark.skipif(
-    shutil.which("tesseract") is None and not os.environ.get("CI"),
-    reason="tesseract is not installed on this machine",
-)
 def test_a_scanned_label_is_found_by_text_recognition(tmp_path: Path) -> None:
     scanned = _scan(
         _sheet(tmp_path / "drawn.pdf", ["GHS07"], elsewhere=["GHS06"]),
@@ -263,13 +256,13 @@ def test_a_scanned_label_is_found_by_text_recognition(tmp_path: Path) -> None:
 
 
 @pytest.mark.spec("SDB-204")
-def test_a_scan_is_not_looked_at_without_text_recognition(
+def test_a_scan_is_not_looked_at_where_text_recognition_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def unavailable(page: pymupdf.Page) -> list[tuple[float, float, str]]:
-        raise ExtractionError(Message("ocr-unavailable"))
+    def fails(page: pymupdf.Page) -> list[tuple[float, float, str]]:
+        raise ExtractionError(Message("ocr-failed", {"detail": "exit code -11"}))
 
-    monkeypatch.setattr(label_images, "ocr_lines", unavailable)
+    monkeypatch.setattr(label_images, "ocr_lines", fails)
     scanned = _scan(_sheet(tmp_path / "drawn.pdf", ["GHS07"]), tmp_path / "scanned.pdf")
 
     images = read_label_images(scanned)
@@ -380,11 +373,6 @@ def test_a_pictogram_drawn_in_strips_with_gaps_is_found(tmp_path: Path) -> None:
 
 
 @pytest.mark.spec("SDB-204")
-@pytest.mark.real_tesseract
-@pytest.mark.skipif(
-    shutil.which("tesseract") is None and not os.environ.get("CI"),
-    reason="tesseract is not installed on this machine",
-)
 def test_a_scanned_page_in_a_file_with_text_has_its_label_found(
     tmp_path: Path,
 ) -> None:
@@ -586,11 +574,10 @@ def test_kept_pictograms_give_the_reading_of_the_file(tmp_path: Path) -> None:
 
 
 @pytest.mark.spec("SDB-179", "BIB-24")
-def test_the_stage_names_its_version_and_the_pdf_librarys() -> None:
+def test_a_result_carries_the_stage_it_comes_from() -> None:
     images = LabelImages(label_images_stage(), LabelImagesStatus.NO_LABEL)
 
     assert images.stage == label_images_stage()
-    assert label_images_stage().endswith(f"+pymupdf-{pymupdf.__version__}")
 
 
 @pytest.mark.spec("SDW-47")

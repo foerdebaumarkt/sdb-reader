@@ -17,9 +17,6 @@ date = "%d.%m.%Y"
 "pdf-unreadable" = "Die Datei lässt sich nicht als PDF öffnen: {detail}"
 "no-text-layer" = { one = "Das PDF hat keine Textschicht ({pages} Seite angesehen).", other = "Das PDF hat keine Textschicht ({pages} Seiten angesehen)." }
 "no-text" = { one = "Aus dem PDF ließ sich kein Text lesen ({pages} Seite angesehen, gelesen mit {extractor}).", other = "Aus dem PDF ließ sich kein Text lesen ({pages} Seiten angesehen, gelesen mit {extractor})." }
-"ocr-unavailable" = "Die Texterkennung steht nicht zur Verfügung: Das Programm tesseract ist nicht installiert. Nötig ist es mit den deutschen Sprachdaten."
-"ocr-too-old" = "Die Texterkennung steht nicht zur Verfügung: Installiert ist tesseract {version}, nötig ist mindestens Version {minimum}."
-"ocr-language-missing" = "Die Texterkennung steht nicht zur Verfügung: Dem Programm tesseract fehlen die Sprachdaten „{language}“."
 "ocr-timeout" = "Die Texterkennung hat für eine Seite zu lange gebraucht und wurde abgebrochen."
 "ocr-failed" = "Die Texterkennung ist gescheitert: {detail}"
 

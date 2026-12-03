@@ -14,8 +14,11 @@ import json
 import shutil
 import subprocess
 import sys
+import tempfile
 from importlib import metadata, resources
 from pathlib import Path
+
+import pymupdf
 
 import sdb_reader
 from sdb_reader import presets
@@ -64,6 +67,22 @@ def main() -> int:
                 catalog.render(sdb_reader.Message(code, dict.fromkeys(names, 1)))
         except Exception as exc:  # noqa: BLE001 - whatever breaks is the finding
             problems.append(f"catalog {language}: {type(exc).__name__}: {exc}")
+
+    # Text recognition and its language data (SDB-224).
+    with tempfile.TemporaryDirectory() as folder, pymupdf.open() as written:
+        written.new_page().insert_text(
+            (72, 90), "Verursacht Hautreizungen", fontsize=20
+        )
+        with pymupdf.open() as scan:
+            page = scan.new_page()
+            page.insert_image(page.rect, pixmap=written[0].get_pixmap(dpi=200))
+            scan.save(Path(folder, "scan.pdf"))
+        try:
+            text = sdb_reader.extract_pdf_text(Path(folder, "scan.pdf")).text
+            if "Hautreizungen" not in text:
+                problems.append(f"text recognition read {text!r}")
+        except sdb_reader.ExtractionError as exc:
+            problems.append(f"text recognition: {exc}")
 
     # The command the package installs.
     command = shutil.which("sdb-reader", path=str(Path(sys.executable).parent))

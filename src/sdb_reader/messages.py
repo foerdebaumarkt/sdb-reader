@@ -34,9 +34,6 @@ MESSAGE_CODES: Mapping[str, tuple[str, ...]] = {
     "pdf-unreadable": ("detail",),
     "no-text-layer": ("pages",),
     "no-text": ("pages", "extractor"),
-    "ocr-unavailable": (),
-    "ocr-too-old": ("version", "minimum"),
-    "ocr-language-missing": ("language",),
     "ocr-timeout": (),
     "ocr-failed": ("detail",),
     # Judging what kind of document the text is.

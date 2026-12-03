@@ -18,14 +18,26 @@ PACKAGE = Path(sdb_reader.__file__).parent
 # What each stage is made of, and its code's fingerprint at the version named.
 STAGES: dict[str, tuple[tuple[str, ...], int, str]] = {
     "EXTRACTION_VERSION": (
-        ("extraction.py", "layout.py", "line_breaks.py"),
-        2,
-        "55ec13f248cd3554",
+        (
+            "extraction.py",
+            "layout.py",
+            "line_breaks.py",
+            "ocr_worker.py",
+            "tessdata/deu.traineddata",
+        ),
+        3,
+        "f81540b25b3fab53",
     ),
     "LABEL_IMAGES_VERSION": (
-        ("label_blocks.py", "label_images.py", "pictogram_references.json"),
-        2,
-        "0a39d9879808f831",
+        (
+            "label_blocks.py",
+            "label_images.py",
+            "ocr_worker.py",
+            "pictogram_references.json",
+            "tessdata/deu.traineddata",
+        ),
+        3,
+        "e59271c37d8dd656",
     ),
     "PARSER_VERSION": (
         (
@@ -43,7 +55,7 @@ STAGES: dict[str, tuple[tuple[str, ...], int, str]] = {
             "verification.py",
         ),
         28,
-        "18f49d937a2155e5",
+        "40278ff783065122",
     ),
 }
 
@@ -155,11 +167,12 @@ def test_a_statement_moved_out_of_its_block_changes_the_fingerprint(
 
 
 @pytest.mark.spec("BIB-4")
-def test_the_extraction_stage_names_its_version_and_the_pdf_librarys() -> None:
+def test_the_stages_name_their_version_and_what_they_read_with() -> None:
+    read_with = f"pymupdf-{pymupdf.__version__}+tesseract-5.5.4"
     assert sdb_reader.extraction_stage() == (
-        f"{sdb_reader.EXTRACTION_VERSION}+pymupdf-{pymupdf.__version__}"
+        f"{sdb_reader.EXTRACTION_VERSION}+{read_with}"
     )
     assert sdb_reader.label_images_stage() == (
-        f"{sdb_reader.LABEL_IMAGES_VERSION}+pymupdf-{pymupdf.__version__}"
+        f"{sdb_reader.LABEL_IMAGES_VERSION}+{read_with}"
     )
     assert isinstance(sdb_reader.PARSER_VERSION, int)

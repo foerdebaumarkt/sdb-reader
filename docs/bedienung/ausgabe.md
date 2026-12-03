@@ -34,11 +34,11 @@ Inhaltsstoffen, nicht zur Kennzeichnung des Produkts.
 
 | Feld | Bedeutung |
 | --- | --- |
-| `stage` | die Lese-Stufe, aus der der Text stammt: ihre Version und die der PDF-Bibliothek; zwei Läufe aus verschiedenen Stufen können abweichen, weil der Text ein anderer ist, siehe [Zwei Läufe vergleichen](laeufe-vergleichen.md) |
+| `stage` | die Lese-Stufe, aus der der Text stammt: ihre Version, die der PDF-Bibliothek und die von Tesseract; zwei Läufe aus verschiedenen Stufen können abweichen, weil der Text ein anderer ist, siehe [Zwei Läufe vergleichen](laeufe-vergleichen.md) |
 | `extractor` | `pymupdf` für ein PDF, das seinen Text mitbringt; `pymupdf+ocr`, wo die Texterkennung die Seiten gelesen hat |
 | `pages_sampled` | wie viele Seiten gelesen wurden |
 | `character_count` | wie viele Zeichen der Text hat |
-| `tesseract` | die Version des Programms zur Texterkennung, das den Text gelesen hat; nur wo es Seiten gelesen hat |
+| `tesseract` | die Version von Tesseract, der Texterkennung, die den Text gelesen hat; nur wo es Seiten gelesen hat |
 | `warnings` | was auffiel, als [Meldungen](#meldungen) |
 
 Text aus der Texterkennung ist weniger verlässlich als Text, den das PDF

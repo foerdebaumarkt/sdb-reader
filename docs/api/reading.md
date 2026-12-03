@@ -169,8 +169,8 @@ unreadable = read_sheet(empty)
 assert unreadable.verification.kind is DocumentKind.DOCUMENT
 assert unreadable.extraction is None
 assert unreadable.parser_result is None
-# Text recognition read nothing, or tesseract is not installed.
-assert unreadable.errors[0].code in {"no-text", "ocr-unavailable"}
+# Text recognition read nothing.
+assert unreadable.errors[0].code == "no-text"
 assert [message.code for message in unreadable.warnings] == ["unreadable"]
 ```
 
