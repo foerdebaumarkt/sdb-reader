@@ -53,16 +53,3 @@ def configure_structlog_for_tests() -> Iterator[None]:
     )
     yield
     structlog.reset_defaults()
-
-
-@pytest.fixture(autouse=True)
-def _tesseract_of_a_known_version(
-    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A test that stands in for the text recognition must not depend on the
-    program being installed: its version is asked wherever a text was read by
-    it (SDB-116). Tests marked ``real_tesseract`` ask the program itself."""
-    if request.node.get_closest_marker("real_tesseract") is None:
-        from sdb_reader import extraction
-
-        monkeypatch.setattr(extraction, "_tesseract_version", lambda: "5.5.4")

@@ -119,8 +119,6 @@ See [Keeping texts](api/stored-texts.md) and [The JSON schema](api/schema.md).
 
 .. autofunction:: extraction_stage
 
-.. autofunction:: extraction_holds
-
 .. autofunction:: label_images_to_dict
 
 .. autofunction:: label_images_from_dict

@@ -18,17 +18,31 @@ Up to 0.15.0 the rise of a stage version and a changed reading stand under
 
 ## Unreleased
 
-### Added
+Text recognition now comes with the package, in one fixed version, so a scan
+gives the same text on every machine. Nothing has to be installed for it any
+more.
 
-- `extraction_holds(stored)` says whether a stored text still holds (BIB-27):
-  at today's `extraction_stage()` and, for a text read by text recognition,
-  with the version of `tesseract` that read it. Text recognition reads the
-  same picture differently from one version to the next ("H318" as "H313"
-  with 5.5.0, as "H3138" with 5.5.5), and comparing the stage alone kept
-  such a text. A text read by text recognition that names no version does
-  not hold; a text from the text layer holds across every version. A caller
-  that compares `stored["stage"]` with `extraction_stage()` can call
-  `extraction_holds` instead; the stored form and the stage stay as they are.
+### Breaking
+
+- The message codes `ocr-unavailable`, `ocr-too-old` and
+  `ocr-language-missing` are gone, from the JSON schema too: text recognition
+  can no longer be missing or too old.
+
+### Read again
+
+- **`EXTRACTION_VERSION` is 3** (0.19.0: 2) and **`LABEL_IMAGES_VERSION` is 3**
+  (0.19.0: 2): scans are read with Tesseract 5.5.4. `extraction_stage()` and
+  `label_images_stage()` now name Tesseract's version too, such as
+  `3+pymupdf-2.2+tesseract-5.5.4`. Texts and pictograms kept from before are
+  outdated. A text the PDF carries reads as before.
+
+### Changed
+
+- **Tesseract and its German language data come with the package** (SDB-224),
+  through the new dependency `tesserocr`. A `tesseract` installed on the
+  machine is no longer used and can be removed if nothing else needs it. Until
+  now each machine read scans with its own version, and the versions read the
+  same scan differently ("H318" as "H313" with 5.5.0, as "H3138" with 5.5.5).
 
 ## 0.19.0 – 2026-12-02
 

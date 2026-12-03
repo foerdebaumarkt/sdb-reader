@@ -8,7 +8,7 @@ tag and is described in [Releasing](releasing.md).
 | Workflow | Runs | Covers |
 | --- | --- | --- |
 | `pre-commit.yml` | `pre-commit` over **all** files | hygiene hooks, ruff lint + format, mypy, vulture, regexploit, gitleaks on staged changes, the editor guardrail |
-| `tests.yml` | for every supported Python version: `uv sync --locked`, then `pytest`, `make package-check`, `make dist` and `make docs` | the test suite, on exactly the versions in `uv.lock`, with `tesseract` installed so that one test reads a scan with the real program; the built wheel, installed by itself, brings its data files along; the distributions a release would publish pass the package index's check; the documentation site builds without a warning, and its reference holds every exported name with a description (it is not published from here; the run keeps it for a week as the artifact `site`) |
+| `tests.yml` | for every supported Python version: `uv sync --locked`, then `pytest`, `make package-check`, `make dist` and `make docs` | the test suite, on exactly the versions in `uv.lock`; the built wheel, installed by itself, brings its data files along; the distributions a release would publish pass the package index's check; the documentation site builds without a warning, and its reference holds every exported name with a description (it is not published from here; the run keeps it for a week as the artifact `site`) |
 | `gitleaks.yml` | gitleaks over the commits a change adds, weekly over the whole history | secrets |
 | `licenses.yml` | `make licenses` | the licence of every package `uv.lock` installs, against `licenses-allowed.txt` |
 | `zizmor.yml` | zizmor over the workflows | every action, reusable workflow and container image is pinned to a commit or digest |

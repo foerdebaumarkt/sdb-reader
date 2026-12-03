@@ -10,9 +10,9 @@ uv add sdb-reader
 pip install sdb-reader
 ```
 
-Sheets whose pages are pictures are read by text recognition, which needs the
-program `tesseract` with German language data on the machine
-([Installing](../usage/installing.md#install-text-recognition)).
+Sheets whose pages are pictures are read by text recognition, which is
+installed with the package
+([Installing](../usage/installing.md#text-recognition)).
 
 The package is under the AGPL, version 3 or later, because the PDF library it
 is built on is. A program that uses it takes on the AGPL's obligations.

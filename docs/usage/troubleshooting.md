@@ -16,9 +16,6 @@
 
 | What you see | Why | What to do |
 | --- | --- | --- |
-| `errors` carries `ocr-too-old` | the installed `tesseract` is older than version 5 | install version 5 or later; the message names the version found |
-| `errors` carries `ocr-language-missing` | `tesseract` is installed without the German language data | install the data, see [Installing](installing.md) |
-| `errors` carries `ocr-unavailable` | the pages are pictures and `tesseract` is not installed | install it with the German language data, see [Installing](installing.md) |
 | `errors` carries `no-text` | the pages are pictures and text recognition read nothing | look at the file: an empty or badly scanned page cannot be read |
 | `errors` carries `pdf-unreadable` | the file is not a PDF, or it is damaged | open it in a PDF viewer; get the file again |
 | `errors` carries `pdf-too-large` | the file is larger than the program reads | the message names the size and the limit; such a file is rarely a single safety data sheet, so look at what it holds |

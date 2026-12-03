@@ -23,9 +23,6 @@ how to choose its language is in [Understanding the output](output.md#messages).
 | `pdf-unreadable` | `detail` | The file cannot be opened as a PDF: {detail} |
 | `no-text-layer` | `pages` | The PDF has no text layer ({pages} page looked at). / The PDF has no text layer ({pages} pages looked at). |
 | `no-text` | `pages`, `extractor` | No text could be read from the PDF ({pages} page looked at, read with {extractor}). / No text could be read from the PDF ({pages} pages looked at, read with {extractor}). |
-| `ocr-unavailable` | – | Text recognition is not available: the program tesseract is not installed. Install it with the German language data. |
-| `ocr-too-old` | `version`, `minimum` | Text recognition is not available: tesseract {version} is installed, version {minimum} or later is needed. |
-| `ocr-language-missing` | `language` | Text recognition is not available: the program tesseract lacks the language data "{language}". |
 | `ocr-timeout` | – | Text recognition took too long on a page and was stopped. |
 | `ocr-failed` | `detail` | Text recognition failed: {detail} |
 

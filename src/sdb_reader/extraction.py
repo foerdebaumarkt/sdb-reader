@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-import functools
 import re
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import pymupdf
+import tesserocr
 
 from .layout import FLAGS, page_text
 from .line_breaks import join_broken_words
@@ -17,9 +18,6 @@ from .messages import Message, shipped_catalog
 
 # Reject PDFs larger than 50 MB to guard against decompression bombs.
 MAX_PDF_SIZE_BYTES: int = 50 * 1024 * 1024
-
-# Safety data sheets in the corpus are German.
-OCR_LANGUAGE: str = "deu"
 
 # OCR runs at roughly a second a page against milliseconds for a text layer, so
 # it is capped even when the caller asked for the whole document. Everything the
@@ -181,8 +179,8 @@ def extract_pdf_text(
         "pages": pages,
     }
     if extractor == "pymupdf+ocr":
-        # The program's version belongs to a text it read (SDB-116).
-        metadata["tesseract"] = _tesseract_version()
+        # Tesseract's version belongs to a text it read (SDB-224).
+        metadata["tesseract"] = TESSERACT_VERSION
 
     return ExtractionResult(
         text=normalized_text,
@@ -241,10 +239,10 @@ def _is_split_into_characters(text: str) -> bool:
 def _extract_with_ocr(path: Path, max_pages: int | None) -> tuple[str, int]:
     """Read a PDF that carries no text layer, by recognising the page image.
 
-    The page is rendered here and handed to the ``tesseract`` binary directly,
-    rather than through PyMuPDF's ``get_textpage_ocr``. The wrapper drops table
-    rows: on one sheet measured it returned 49 lines against the binary's 79,
-    and among the missing ones were
+    The page is rendered here and handed to Tesseract directly, rather than
+    through PyMuPDF's ``get_textpage_ocr``. The wrapper drops table rows: on one
+    sheet measured it returned 49 lines against Tesseract's 79, and among the
+    missing ones were
 
         Gefahrenhinweise für Gesundheitsgefahren
         H315 Verursacht Hautreizungen.
@@ -255,9 +253,7 @@ def _extract_with_ocr(path: Path, max_pages: int | None) -> tuple[str, int]:
     is worse than having no record: it looks complete.
 
     German only: every sheet in the corpus is, and a language guess would be
-    a knob nobody could set correctly. Where tesseract is missing the failure is
-    reported as an extraction error like any other, so a machine without it
-    behaves exactly as before rather than breaking.
+    a knob nobody could set correctly.
     """
     limit = OCR_MAX_PAGES if max_pages is None else min(max_pages, OCR_MAX_PAGES)
 
@@ -265,8 +261,7 @@ def _extract_with_ocr(path: Path, max_pages: int | None) -> tuple[str, int]:
     pages = 0
     with pymupdf.open(path) as doc:
         for number in range(min(len(doc), limit)):
-            image = doc[number].get_pixmap(dpi=OCR_DPI).tobytes("png")
-            chunks.append(_run_tesseract(image))
+            chunks.append(_recognise(doc[number]))
             pages += 1
 
     return _clean_ocr_pages(chunks), pages
@@ -286,86 +281,42 @@ def _read_image_pages(path: Path, stored: list[str], pages: list[str]) -> int:
         for number in empty:
             if read >= OCR_MAX_PAGES or not doc[number].get_images():
                 continue
-            image = doc[number].get_pixmap(dpi=OCR_DPI).tobytes("png")
-            pages[number] = _repair_codes(_run_tesseract(image))
+            pages[number] = _repair_codes(_recognise(doc[number]))
             read += 1
     return read
 
 
-# What the text recognition reads depends on the program: below this version
-# the same picture gives another text (SDB-116).
-TESSERACT_MINIMUM: int = 5
-_TESSERACT_VERSION = re.compile(r"tesseract\s+v?(\d+(?:\.\d+)*)")
+# The version of Tesseract the text recognition reads with. It comes with the
+# package tesserocr, which pyproject.toml pins for it (SDB-224).
+TESSERACT_VERSION: str = tesserocr.tesseract_version().split()[1]
+
+_OCR_WORKER = Path(__file__).with_name("ocr_worker.py")
 
 
-@functools.cache
-def _tesseract_version() -> str:
-    """The installed tesseract's version, checked once (SDB-116).
-
-    Raises ExtractionError where the program is missing, older than the
-    minimum, or without the German language data: each is a reason the file
-    cannot be read. A failure is not remembered, so installing the program
-    helps without a restart.
-    """
+def _recognise(page: pymupdf.Page, *, words: bool = False) -> str:
+    """What text recognition reads on *page*, in a process of its own (SDB-224):
+    the text, or with *words* a table of the words with their positions."""
+    picture = page.get_pixmap(dpi=OCR_DPI)
+    measures = (picture.width, picture.height, picture.n, picture.stride, OCR_DPI)
+    # -P keeps the package's directory out of the import path: a module there
+    # must not stand in for one of the standard library's.
+    command = [sys.executable, "-P", str(_OCR_WORKER), *map(str, measures)]
     try:
-        asked = subprocess.run(
-            ["tesseract", "--version"],  # noqa: S607 -- tesseract from PATH (SDB-116)
-            capture_output=True,
-            timeout=30,
-            check=False,
-        )
-        languages = subprocess.run(
-            ["tesseract", "--list-langs"],  # noqa: S607 -- tesseract from PATH (SDB-116)
-            capture_output=True,
-            timeout=30,
-            check=False,
-        )
-    except FileNotFoundError as exc:
-        raise ExtractionError(Message("ocr-unavailable")) from exc
-    except subprocess.TimeoutExpired as exc:
-        raise ExtractionError(Message("ocr-timeout")) from exc
-
-    # Older builds print their version to stderr.
-    said = (asked.stdout + asked.stderr).decode("utf-8", "replace")
-    found = _TESSERACT_VERSION.search(said)
-    if found is None:
-        raise ExtractionError(Message("ocr-failed", {"detail": said.strip()[:200]}))
-    version = found.group(1)
-    if int(version.split(".")[0]) < TESSERACT_MINIMUM:
-        raise ExtractionError(
-            Message(
-                "ocr-too-old", {"version": version, "minimum": str(TESSERACT_MINIMUM)}
-            )
-        )
-    listed = (languages.stdout + languages.stderr).decode("utf-8", "replace")
-    if OCR_LANGUAGE not in {line.strip() for line in listed.splitlines()}:
-        raise ExtractionError(
-            Message("ocr-language-missing", {"language": OCR_LANGUAGE})
-        )
-    return version
-
-
-def _run_tesseract(image: bytes, *, words: bool = False) -> str:
-    """Hand one rendered page to the binary and return what it read: the text,
-    or with *words* a table of the words with their positions (tsv)."""
-    _tesseract_version()
-    output = ["tsv"] if words else []
-    try:
-        result = subprocess.run(  # noqa: S603 -- fixed arguments, no shell
-            ["tesseract", "stdin", "stdout", "-l", OCR_LANGUAGE, "--psm", "3", *output],  # noqa: S607 -- tesseract from PATH (SDB-116)
-            input=image,
+        result = subprocess.run(  # noqa: S603 -- this Python, our own script, numbers
+            [*command, "words"] if words else command,
+            input=picture.samples,
             capture_output=True,
             timeout=OCR_PAGE_TIMEOUT_SECONDS,
         )
-    except FileNotFoundError as exc:
-        raise ExtractionError(Message("ocr-unavailable")) from exc
     except subprocess.TimeoutExpired as exc:
         raise ExtractionError(Message("ocr-timeout")) from exc
 
     if result.returncode != 0:
-        detail = result.stderr.decode("utf-8", "replace").strip()[:200]
-        raise ExtractionError(Message("ocr-failed", {"detail": detail}))
-    return result.stdout.decode("utf-8", "replace")
+        said = result.stderr.decode("utf-8", "replace").strip()
+        # The last line names the error; a crash says nothing but its code.
+        detail = said.splitlines()[-1] if said else f"exit code {result.returncode}"
+        raise ExtractionError(Message("ocr-failed", {"detail": detail[:200]}))
+    return result.stdout.decode("utf-8")
 
 
 # O for zero, l or I for one, S for five, B for eight. Applied only inside a
@@ -520,12 +471,12 @@ def ocr_lines(page: pymupdf.Page) -> list[tuple[float, float, str]]:
     layer: the top and bottom of each in points and its text, from the top
     down (SDB-204).
 
-    Raises ExtractionError where tesseract is missing or fails, as for the text.
+    Raises ExtractionError where text recognition fails, as for the text.
     """
-    table = _run_tesseract(page.get_pixmap(dpi=OCR_DPI).tobytes("png"), words=True)
+    table = _recognise(page, words=True)
     scale = 72 / OCR_DPI
     rows: dict[tuple[str, str, str], list[Any]] = {}
-    for record in table.splitlines()[1:]:
+    for record in table.splitlines():
         fields = record.split("\t")
         if len(fields) < 12 or not fields[11].strip():
             continue

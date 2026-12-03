@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -163,26 +162,6 @@ def test_a_hyphen_after_a_hazard_code_is_kept(raw: str, expected: str) -> None:
 
 class TestOcrFallback:
     """A PDF with no text layer is rendered and read."""
-
-    def test_a_missing_tesseract_fails_like_any_extraction_error(
-        self, tmp_path: Any, monkeypatch: Any
-    ) -> None:
-        """A machine without it behaves exactly as before rather than breaking."""
-        monkeypatch.setattr(
-            extraction, "_extract_with_pymupdf", lambda *a, **k: ([""] * 3, [""] * 3)
-        )
-
-        def no_binary(*args: Any, **kwargs: Any) -> Any:
-            raise FileNotFoundError("tesseract")
-
-        monkeypatch.setattr(extraction.subprocess, "run", no_binary)
-        pdf = _write_pdf(tmp_path / "scan.pdf", "irrelevant")
-
-        with pytest.raises(extraction.ExtractionError) as failure:
-            extraction.extract_pdf_text(pdf)
-        assert failure.value.message == Message("ocr-unavailable")
-        # In a traceback the reason reads in English.
-        assert "tesseract is not installed" in str(failure.value)
 
     def test_ocr_is_skipped_when_the_caller_declines_it(
         self, tmp_path: Any, monkeypatch: Any
@@ -432,7 +411,7 @@ class TestAPageThatIsAPictureAmongPagesWithText:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         pdf = _write_scan_then_text(tmp_path / "sheet.pdf", picture=True)
-        monkeypatch.setattr(extraction, "_run_tesseract", lambda *a: self.SCANNED)
+        monkeypatch.setattr(extraction, "_recognise", lambda *a: self.SCANNED)
 
         result = extract_pdf_text(pdf)
 
@@ -450,7 +429,7 @@ class TestAPageThatIsAPictureAmongPagesWithText:
         def fail(*args: Any) -> str:
             raise AssertionError("a blank page costs no OCR pass")
 
-        monkeypatch.setattr(extraction, "_run_tesseract", fail)
+        monkeypatch.setattr(extraction, "_recognise", fail)
 
         assert extract_pdf_text(pdf).extractor == "pymupdf"
 
@@ -458,87 +437,12 @@ class TestAPageThatIsAPictureAmongPagesWithText:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         pdf = _write_scan_then_text(tmp_path / "sheet.pdf", picture=True)
-        monkeypatch.setattr(extraction, "_run_tesseract", lambda *a: self.SCANNED)
+        monkeypatch.setattr(extraction, "_recognise", lambda *a: self.SCANNED)
 
         result = extract_pdf_text(pdf, ocr=False)
 
         assert "Überarbeitungsdatum" not in result.text
         assert result.extractor == "pymupdf"
-
-
-class _Asked:
-    """What ``tesseract --version`` and ``--list-langs`` print."""
-
-    def __init__(self, stdout: bytes = b"", stderr: bytes = b"") -> None:
-        self.stdout, self.stderr, self.returncode = stdout, stderr, 0
-
-
-@pytest.mark.real_tesseract
-@pytest.mark.spec("SDB-116")
-class TestTheInstalledTesseract:
-    @pytest.fixture(autouse=True)
-    def _forget(self) -> Iterator[None]:
-        extraction._tesseract_version.cache_clear()
-        yield
-        extraction._tesseract_version.cache_clear()
-
-    @staticmethod
-    def _installed(
-        monkeypatch: pytest.MonkeyPatch, version: _Asked, languages: bytes
-    ) -> None:
-        def run(command: list[str], **_: object) -> _Asked:
-            return version if "--version" in command else _Asked(stdout=languages)
-
-        monkeypatch.setattr(extraction.subprocess, "run", run)
-
-    def test_version_five_with_german_data_is_taken(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        self._installed(
-            monkeypatch,
-            _Asked(stdout=b"tesseract 5.5.4\n leptonica-1.87.0\n"),
-            b'List of available languages in "/usr/share/tessdata/" (3):\ndeu\neng\nosd\n',
-        )
-
-        assert extraction._tesseract_version() == "5.5.4"
-
-    def test_an_older_program_is_refused_with_its_version(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Version 4 printed its version to stderr."""
-        self._installed(monkeypatch, _Asked(stderr=b"tesseract 4.1.1\n"), b"deu\n")
-
-        with pytest.raises(ExtractionError) as refused:
-            extraction._tesseract_version()
-
-        assert refused.value.message == Message(
-            "ocr-too-old", {"version": "4.1.1", "minimum": "5"}
-        )
-
-    def test_missing_german_data_is_named(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        self._installed(monkeypatch, _Asked(stdout=b"tesseract 5.3.0\n"), b"eng\nosd\n")
-
-        with pytest.raises(ExtractionError) as refused:
-            extraction._tesseract_version()
-
-        assert refused.value.message == Message(
-            "ocr-language-missing", {"language": "deu"}
-        )
-
-    def test_a_missing_program_is_said_as_before(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        def run(*_: object, **__: object) -> _Asked:
-            raise FileNotFoundError("tesseract")
-
-        monkeypatch.setattr(extraction.subprocess, "run", run)
-
-        with pytest.raises(ExtractionError) as refused:
-            extraction._tesseract_version()
-
-        assert refused.value.message == Message("ocr-unavailable")
 
 
 @pytest.mark.spec("BIB-2")

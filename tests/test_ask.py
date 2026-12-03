@@ -448,7 +448,7 @@ def test_a_file_without_text_is_not_sent_and_fails_the_run(
 
     assert code == 1
     assert record["asked"] is False
-    assert record["reason"]["code"] in {"no-text", "no-text-layer", "ocr-unavailable"}
+    assert record["reason"]["code"] in {"no-text", "no-text-layer"}
     assert record["reason"]["message"]
     assert "leer.pdf" in err
     assert model.requests == []

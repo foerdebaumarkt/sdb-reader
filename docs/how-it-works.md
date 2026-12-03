@@ -124,9 +124,9 @@ joined (SDB-42).
 - **Line breaks.** A word divided at the end of a line is joined (SDB-32);
   an empty line is kept where the page leaves room for one (SDB-45).
 - **Text recognition.** A file without a text layer, or with one split into
-  single characters, is rendered and read by `tesseract` (SDB-46). A single
-  page that is a picture among pages with text is read the same way and put
-  in its place.
+  single characters, is rendered and read by Tesseract (SDB-46), which
+  comes with the package (SDB-224). A single page that is a picture among
+  pages with text is read the same way and put in its place.
 
 A file no text can be read from ends here: it is a document, with the reason
 as a message.

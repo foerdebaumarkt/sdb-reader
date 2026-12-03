@@ -92,13 +92,6 @@ jobs:
         # The interpreter set up above, not one uv would pick or download.
         UV_PYTHON: ${{ matrix.python }}
       run: uv sync --locked
-    # One test reads a scanned sheet with the real program (tests/test_ocr_real.py);
-    # all others stand in for it.
-    - name: Install tesseract with German language data
-      if: steps.relevant.outputs.run == 'true'
-      run: |
-        sudo apt-get update
-        sudo apt-get install --yes --no-install-recommends tesseract-ocr tesseract-ocr-deu
     - name: Tests
       if: steps.relevant.outputs.run == 'true'
       run: .venv/bin/python -m pytest

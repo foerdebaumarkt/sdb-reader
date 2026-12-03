@@ -85,10 +85,6 @@ jobs:
           echo "public=false" >> "$GITHUB_OUTPUT"
           echo "The repository is private: only the GitHub release is created. Nothing goes to the package index or to GitHub Pages." >> "$GITHUB_STEP_SUMMARY"
         fi
-    - name: Install tesseract with German language data
-      run: |
-        sudo apt-get update
-        sudo apt-get install --yes --no-install-recommends tesseract-ocr tesseract-ocr-deu
     - name: Tests
       run: .venv/bin/python -m pytest
     - name: Source distribution and wheel

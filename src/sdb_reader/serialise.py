@@ -516,7 +516,7 @@ def extraction_to_dict(extraction: ExtractionResult) -> dict[str, Any]:
         "pages_sampled": extraction.pages_sampled,
         # Code and values, no sentence: a stored text has no language.
         "warnings": [message.to_dict() for message in extraction.warnings],
-        # Only for a text the text recognition read (SDB-116).
+        # Only for a text the text recognition read (SDB-224).
         **(
             {"tesseract": extraction.metadata["tesseract"]}
             if extraction.metadata.get("tesseract")

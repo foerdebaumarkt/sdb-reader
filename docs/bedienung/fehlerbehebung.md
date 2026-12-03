@@ -16,9 +16,6 @@
 
 | Was Sie sehen | Warum | Was zu tun ist |
 | --- | --- | --- |
-| `errors` trägt `ocr-too-old` | das installierte `tesseract` ist älter als Version 5 | Version 5 oder neuer installieren; die Meldung nennt die gefundene Version |
-| `errors` trägt `ocr-language-missing` | `tesseract` ist ohne die deutschen Sprachdaten installiert | die Daten installieren, siehe [Installation](installation.md) |
-| `errors` trägt `ocr-unavailable` | die Seiten sind Bilder, und `tesseract` ist nicht installiert | mit den deutschen Sprachdaten installieren, siehe [Installation](installation.md) |
 | `errors` trägt `no-text` | die Seiten sind Bilder, und die Texterkennung hat nichts gelesen | die Datei ansehen: eine leere oder schlecht gescannte Seite lässt sich nicht lesen |
 | `errors` trägt `pdf-unreadable` | die Datei ist kein PDF oder beschädigt | in einem PDF-Betrachter öffnen; die Datei neu besorgen |
 | `errors` trägt `pdf-too-large` | die Datei ist größer, als das Programm liest | die Meldung nennt Größe und Grenze; eine solche Datei ist selten ein einzelnes Sicherheitsdatenblatt, also ansehen, was sie enthält |

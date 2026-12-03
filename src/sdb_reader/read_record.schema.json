@@ -235,7 +235,7 @@
         },
         "tesseract": {
           "type": "string",
-          "description": "The version of the tesseract program that read the text. Only where text recognition read it, in whole or for single pages."
+          "description": "The version of Tesseract that read the text. Only where text recognition read it, in whole or for single pages."
         },
         "raw_text": {
           "type": "string",
@@ -747,9 +747,6 @@
             "not-german",
             "ocr-failed",
             "ocr-timeout",
-            "ocr-unavailable",
-            "ocr-too-old",
-            "ocr-language-missing",
             "old-classification",
             "old-format",
             "other-language",

@@ -38,3 +38,12 @@ behalf, makes them "available for reuse ... for commercial or non-commercial
 purposes" (Article 4) and names as conditions "the obligation for the reuser
 to acknowledge the source of the documents" and "the obligation not to distort
 the original meaning or message of the documents" (Article 6(2)).
+
+
+Language data for text recognition
+----------------------------------
+
+The package carries Tesseract's German language data, unchanged
+(src/sdb_reader/tessdata/deu.traineddata). Source: the repository
+tesseract-ocr/tessdata_fast, version 4.1.0, licensed under the Apache License,
+Version 2.0. Its text is in src/sdb_reader/tessdata/LICENSE.

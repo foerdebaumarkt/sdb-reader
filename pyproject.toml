@@ -50,12 +50,16 @@ dependencies = [
   # bound: the next major is a decision.
   "pymupdf-lite>=2.1,<3.0.0",
   "structlog>=26.1.0",
+  # Text recognition: its wheels hold Tesseract itself, 5.5.4 in 2.13.0. One
+  # exact version, so that a scan gives the same text wherever it is read
+  # (SDB-224). A new one changes both stages that read the PDF: measure first.
+  "tesserocr==2.13.0",
 ]
 # AGPL because the PDF library the reader is built on, PyMuPDF, is AGPL: a
 # permissive licence here would promise what a user of the package does not
 # get.
 license = "AGPL-3.0-or-later"
-license-files = ["LICENSE", "NOTICE"]
+license-files = ["LICENSE", "NOTICE", "src/sdb_reader/tessdata/LICENSE"]
 
 [project.urls]
 # The documentation site holds one edition per released version; this address
@@ -110,7 +114,7 @@ where = ["src"]
 # The wording of the CLP statements; without this line an installed package
 # has the code and not the file it reads. And py.typed, which tells a type
 # checker in a program that uses the package to read its annotations.
-sdb_reader = ["*.json", "py.typed", "presets.toml", "messages_data/*.toml"]
+sdb_reader = ["*.json", "py.typed", "presets.toml", "messages_data/*.toml", "tessdata/*"]
 
 [tool.vulture]
 # src/ and any scripts, deliberately without tests/: a function whose only

@@ -5,11 +5,6 @@
 - **Python 3.12 oder neuer.** Der Befehl ist ein Python-Programm. `python3 --version`
   zeigt, welche Version Sie haben. Unterstützt wird jede Python-Version, die
   noch gepflegt wird, von 3.12 an.
-- **`tesseract` mit deutschen Sprachdaten**, nur wenn Sie gescannte Blätter
-  lesen. Ein gescanntes Blatt ist ein PDF, dessen Seiten Bilder sind. Eine
-  solche Seite liest das Programm per Texterkennung, und `tesseract` ist das
-  Programm, das sie ausführt. Ein PDF, das seinen Text mitbringt, braucht es
-  nicht.
 
 ## Den Befehl installieren
 
@@ -39,40 +34,20 @@ dass er läuft; der Befehl nennt seine Version:
 sdb-reader --version
 ```
 
-Der Befehl bringt zwei Pakete mit: `structlog` und `pymupdf-lite`, die
-schlanke Ausgabe der PDF-Bibliothek PyMuPDF. Enthält die Umgebung schon das
-volle `PyMuPDF`, entfernen Sie es vorher: Beide liefern dasselbe Modul, und
-zwei Fassungen davon in einer Umgebung überschreiben einander.
+Der Befehl bringt drei Pakete mit: `structlog`, `tesserocr` für die
+Texterkennung und `pymupdf-lite`, die schlanke Ausgabe der PDF-Bibliothek
+PyMuPDF. Enthält die Umgebung schon das volle `PyMuPDF`, entfernen Sie es
+vorher: Beide liefern dasselbe Modul, und zwei Fassungen davon in einer
+Umgebung überschreiben einander.
 
-## Die Texterkennung installieren
+## Texterkennung
 
-Unter macOS mit Homebrew:
-
-```bash
-brew install tesseract tesseract-lang
-```
-
-Unter Debian oder Ubuntu:
-
-```bash
-sudo apt-get install tesseract-ocr tesseract-ocr-deu
-```
-
-Unter Windows installieren Sie Tesseract mit ausgewählten deutschen
-Sprachdaten und sorgen dafür, dass sich `tesseract` von der Befehlszeile
-starten lässt.
-
-Nötig ist Tesseract ab Version 5. Mit einer älteren Version liest das Programm
-keinen Scan und sagt das in der Ausgabe (`ocr-too-old`). Prüfen Sie die Version
-und dass die deutschen Daten da sind; der zweite Befehl gibt dann `deu` aus:
-
-```bash
-tesseract --version
-tesseract --list-langs | grep -x deu
-```
-
-Getestet ist das Programm mit Tesseract 5.5. Welche Version einen Scan gelesen
-hat, steht in der Ausgabe unter `extraction.tesseract`.
+Ein gescanntes Blatt ist ein PDF, dessen Seiten Bilder sind. Eine solche Seite
+liest das Programm per Texterkennung. Dafür installieren Sie nichts: Tesseract
+und seine deutschen Sprachdaten kommen mit dem Paket, in einer festen Version,
+damit ein Scan auf jedem Rechner denselben Text ergibt. Ein `tesseract`, das
+schon auf Ihrem Rechner ist, wird nicht benutzt. Welche Version einen Scan
+gelesen hat, steht in der Ausgabe unter `extraction.tesseract`.
 
 ## Lizenz
 
