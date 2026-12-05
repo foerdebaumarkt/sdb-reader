@@ -96,6 +96,29 @@ assert tidy_statements(rendered) == (
 
 EUH statements keep the sheet's wording, since many of them name a substance.
 
+`as_printed` and `with_section_16` come before these three, where they are
+used, in that order. `with_section_16` must see a row of codes as the sheet
+prints it: `normalize_statements` would read "P102 und P501" as P102 with the
+sentence "und P501", and section 16's sentences would no longer reach it.
+
+```python
+from sdb_reader import as_printed, normalize_statements, with_section_16
+
+printed = "P280 Schutzhandschuhe tragen.\nP102 und P501"
+wordings = {
+    "P102": "Darf nicht in die Hände von Kindern gelangen.",
+    "P501": "Inhalt/Behälter einer Sammelstelle zuführen.",
+}
+
+text = as_printed(printed, [])
+text = with_section_16(text, wordings)
+assert normalize_statements(text, ("P",)) == (
+    "P280: Schutzhandschuhe tragen.\n"
+    "P102: Darf nicht in die Hände von Kindern gelangen.\n"
+    "P501: Inhalt/Behälter einer Sammelstelle zuführen."
+)
+```
+
 ## Pictograms from H codes
 
 `pictograms_for(h_codes)` gives the pictograms that follow from H codes under
