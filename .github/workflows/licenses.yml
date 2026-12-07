@@ -31,7 +31,7 @@ jobs:
         # The oldest supported Python (BIB-16): it installs every package a
         # newer one does, and the backports only it needs.
         python-version: '3.12'
-    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         # The uv locked in uv.lock (dev group), which Dependabot moves.
         # Without it setup-uv fetches the newest uv on every run.
