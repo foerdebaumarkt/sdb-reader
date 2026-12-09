@@ -29,6 +29,7 @@ jobs:
     # GitHub-hosted only. A public repository must never run on a self-hosted
     # runner: a pull request from a fork would execute its code there.
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
     # Decided here, not with paths: on the trigger: a required check whose
     # workflow never starts leaves a pull request pending for good. A change
@@ -129,6 +130,7 @@ jobs:
     needs: suite
     if: always()
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
     - name: Every version passed
       env:

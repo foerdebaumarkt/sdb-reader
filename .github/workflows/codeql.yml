@@ -28,6 +28,7 @@ jobs:
     # GitHub-hosted only. A public repository must never run on a self-hosted
     # runner: a pull request from a fork would execute its code there.
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       contents: read
     outputs:
@@ -54,6 +55,7 @@ jobs:
     needs: visibility
     if: needs.visibility.outputs.public == 'true'
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       contents: read
       security-events: write
