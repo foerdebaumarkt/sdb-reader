@@ -33,6 +33,16 @@ repository executes the code of any pull request from a fork, and a mutable
 action tag can be moved to other code. Dependabot keeps the pinned commits
 current.
 
+**Dependabot** proposes updates once a week, each release three days after it
+was published. `dependabot-auto-merge.yml` turns on GitHub's auto-merge for a
+minor or patch update, which then merges once every required check is green;
+a major waits for a person. A merge made that way is pushed by the workflow's
+token, and GitHub starts no workflow for such a push, so the checks on `main`
+do not run for it: what was checked is the pull request. In `pyproject.toml`
+Dependabot changes a requirement only when the new release falls outside it
+(`versioning-strategy: increase-if-necessary`), so a dependency's floor stays
+where it is and `uv.lock` alone moves.
+
 `tests.yml` first looks at the files a pull request or push changed and
 runs pytest only if one of them is something pytest reads: the package, the
 tests, the tools, the specs, the documentation with the READMEs and the
