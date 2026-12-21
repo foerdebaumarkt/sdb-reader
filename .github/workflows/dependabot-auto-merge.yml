@@ -69,4 +69,16 @@ jobs:
               *) echo "A $type update waits for a person."; exit 0 ;;
             esac
           done
-          gh pr merge --auto --squash "$PR_URL"
+          # GitHub turns auto-merge on only while a required check is still
+          # running. When every one is green already, it refuses ("clean status"),
+          # and the pull request is merged at once, which is what auto-merge does.
+          if ! out="$(gh pr merge --auto --squash "$PR_URL" 2>&1)"; then
+            if [[ "$out" == *"clean status"* ]]; then
+              echo "Every required check is green already; merging now."
+              gh pr merge --squash "$PR_URL"
+              exit 0
+            fi
+            echo "$out" >&2
+            exit 1
+          fi
+          echo "$out"
