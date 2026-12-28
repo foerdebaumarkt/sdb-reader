@@ -101,7 +101,7 @@ dev = [
   "twine==7.0.0",
   # Property tests: random and degenerate text through the reading, each
   # reading held to a time limit (tests/test_reading_time.py).
-  "hypothesis==6.177.1",
+  "hypothesis==6.179.0",
 ]
 
 [tool.setuptools]
